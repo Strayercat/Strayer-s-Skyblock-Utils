@@ -16,6 +16,7 @@ import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.skyblockutils.config.ClothConfigHandler;
 import com.skyblockutils.config.ModConfig;
+import com.skyblockutils.features.CustomWaypoints;
 import com.skyblockutils.features.DailyReminders;
 import com.skyblockutils.features.NpcFinder;
 import com.skyblockutils.features.dungeons.AutoRejoin;
@@ -33,10 +34,13 @@ import com.skyblockutils.features.browser.InGameBrowser;
 import com.skyblockutils.features.wiki.WikiLookup;
 import com.skyblockutils.hypixel.HypixelLocation;
 import com.skyblockutils.utils.*;
+import com.skyblockutils.utils.dev.NpcHelper;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -55,6 +59,8 @@ public class ModCommands {
     private static final List<String> FLOORS = List.of("off", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "f1", "f2", "f3", "f4", "f5", "f6", "f7");
     private static final String USERNAME = "^[A-Za-z0-9_]{1,16}$";
     private static final String SKYCRYPT_URL = "https://sky.shiiyu.moe/stats/";
+    private static final List<String> WAYPOINT_TYPES = List.of("banner", "text");
+    private static final String NEAREST = "nearest";
 
     private ModCommands() {
     }
@@ -73,6 +79,7 @@ public class ModCommands {
                 .then(npcFinder())
                 .then(wiki())
                 .then(skycrypt())
+                .then(waypoint())
                 .then(ClientCommands.literal("partyinvites").executes(run(ModCommands::showPartyInvites)))
                 .then(disableReminder()));
 
@@ -80,6 +87,85 @@ public class ModCommands {
         dispatcher.register(ClientCommands.literal("snpc")
                 .then(ClientCommands.argument("id", StringArgumentType.string())
                         .executes(run(context -> NpcFinder.handleCallback(StringArgumentType.getString(context, "id"))))));
+    }
+
+    private static LiteralArgumentBuilder<FabricClientCommandSource> waypoint() {
+        return ClientCommands.literal("waypoint")
+                .then(ClientCommands.literal("clear").executes(run(context -> {
+                    int count = CustomWaypoints.clear();
+                    context.getSource().sendFeedback(Component.literal("§aCleared " + count + " waypoint" + (count == 1 ? "" : "s")));
+                })))
+                .then(ClientCommands.literal("remove")
+                        .then(ClientCommands.argument("id", StringArgumentType.greedyString())
+                                .suggests(ModCommands::waypointRemoveSuggestions)
+                                .executes(run(ModCommands::removeWaypoint))))
+                .then(ClientCommands.argument("pos", RelativeBlockPosArgument.blockPos())
+                        .then(ClientCommands.argument("name", StringArgumentType.string())
+                                .executes(run(context -> addWaypoint(context, "banner")))
+                                .then(ClientCommands.argument("type", StringArgumentType.word())
+                                        .suggests(suggest(() -> WAYPOINT_TYPES))
+                                        .executes(run(context -> addWaypoint(context, StringArgumentType.getString(context, "type")))))));
+    }
+
+    private static void addWaypoint(CommandContext<FabricClientCommandSource> context, String type) {
+        WaypointRenderer.WaypointStyle style = switch (type.toLowerCase(Locale.ROOT)) {
+            case "banner" -> WaypointRenderer.WaypointStyle.BADGE;
+            case "text" -> WaypointRenderer.WaypointStyle.TEXT;
+            default -> null;
+        };
+        if (style == null) {
+            context.getSource().sendFeedback(Component.literal("§cType must be §ebanner §cor §etext§c."));
+            return;
+        }
+
+        String name = StringArgumentType.getString(context, "name").trim();
+        if (name.isEmpty()) {
+            context.getSource().sendFeedback(Component.literal("§cWaypoint name can't be empty."));
+            return;
+        }
+        if (name.equalsIgnoreCase(NEAREST)) {
+            context.getSource().sendFeedback(Component.literal("§c\"" + NEAREST + "\" is reserved, pick another name."));
+            return;
+        }
+
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) return;
+        BlockPos pos = RelativeBlockPosArgument.get(context, "pos").resolve(player.blockPosition());
+        int color = ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.WAYPOINT);
+
+        String id = CustomWaypoints.add(new WaypointRenderer.Waypoint(pos, name, color, style, name.charAt(0)));
+        context.getSource().sendFeedback(Component.literal("§aAdded waypoint §e" + name + " §7(" + id + ") §aat "
+                + pos.getX() + " " + pos.getY() + " " + pos.getZ()));
+    }
+
+    private static void removeWaypoint(CommandContext<FabricClientCommandSource> context) {
+        String id = StringArgumentType.getString(context, "id").trim();
+        CustomWaypoints.Entry removed;
+
+        if (id.equalsIgnoreCase(NEAREST)) {
+            LocalPlayer player = Minecraft.getInstance().player;
+            if (player == null) return;
+            removed = CustomWaypoints.removeNearest(player.position());
+            if (removed == null) {
+                context.getSource().sendFeedback(Component.literal("§cNo waypoints here to remove."));
+                return;
+            }
+        } else {
+            removed = CustomWaypoints.remove(id);
+            if (removed == null) {
+                context.getSource().sendFeedback(Component.literal("§cNo waypoint with id §e" + id + "§c."));
+                return;
+            }
+        }
+
+        context.getSource().sendFeedback(Component.literal("§aRemoved waypoint §e" + removed.id()));
+    }
+
+    private static CompletableFuture<Suggestions> waypointRemoveSuggestions(CommandContext<FabricClientCommandSource> context, SuggestionsBuilder builder) {
+        Set<String> texts = new LinkedHashSet<>();
+        if (NEAREST.startsWith(builder.getRemaining().toLowerCase(Locale.ROOT))) texts.add(NEAREST);
+        texts.addAll(FuzzySearch.search(builder.getRemaining(), CustomWaypoints.ids()));
+        return orderedSuggestions(builder, texts);
     }
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> autoRejoin() {
@@ -218,6 +304,25 @@ public class ModCommands {
                 .then(ClientCommands.literal("location").executes(feedback(() -> SideBarUtils.location)))
                 .then(ClientCommands.literal("hypixellocation").executes(feedback(HypixelLocation::describe)))
                 .then(ClientCommands.literal("generallocation").executes(feedback(SkyblockAreas::current)))
+                .then(ClientCommands.literal("npchelper")
+                        .then(ClientCommands.literal("add")
+                                .then(ClientCommands.argument("npcname", StringArgumentType.greedyString())
+                                        .executes(context -> {
+                                            String npcName = StringArgumentType.getString(context, "npcname");
+                                            LocalPlayer player = client.player;
+                                            if (player == null) return 0;
+                                            BlockPos pos = player.blockPosition().above();
+                                            NpcHelper.addNpc(npcName, SideBarUtils.location, pos);
+                                            context.getSource().sendFeedback(Component.literal("§aAdded NPC " + npcName));
+                                            return 1;
+                                        })))
+                        .then(ClientCommands.literal("copy").executes(run(context -> {
+                            if (NpcHelper.copyArrayToClipboard()) {
+                                context.getSource().sendFeedback(Component.literal("§aCopied NPC entries to clipboard"));
+                            } else {
+                                context.getSource().sendFeedback(Component.literal("§cNo NPC entries to copy"));
+                            }
+                        }))))
                 .then(ClientCommands.literal("coordinates")
                         .then(ClientCommands.literal("add").executes(run(() -> {
                             MarkCoordinates.addCoordinates();
@@ -233,7 +338,14 @@ public class ModCommands {
     }
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> wiki() {
-        return ClientCommands.literal("wiki").executes(run(WikiLookup::openHomeFromCommand));
+        return ClientCommands.literal("wiki")
+                .executes(run(() -> WikiLookup.openFromCommand(null)))
+                .then(ClientCommands.argument("item", StringArgumentType.greedyString())
+                        .suggests((_, builder) -> {
+                            WikiLookup.suggestItems(builder.getRemaining()).forEach(builder::suggest);
+                            return builder.buildFuture();
+                        })
+                        .executes(run(context -> WikiLookup.openFromCommand(StringArgumentType.getString(context, "item")))));
     }
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> skycrypt() {

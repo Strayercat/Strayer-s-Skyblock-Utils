@@ -53,7 +53,7 @@ public record ButtonAction(Type type, String value) {
 
         void run() {
             switch (this) {
-                case WIKI -> WikiLookup.openHomeFromCommand();
+                case WIKI -> WikiLookup.openFromCommand(null);
                 case SKYCRYPT -> ModCommands.openSkyCrypt(Minecraft.getInstance().getUser().getName());
                 case HUD -> ScreenOpener.openNextTick(HudEditScreen::new);
                 case CONFIG -> ScreenOpener.openNextTick(ClothConfigHandler::createConfigScreen);

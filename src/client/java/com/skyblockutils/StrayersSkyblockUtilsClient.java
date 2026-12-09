@@ -46,6 +46,7 @@ import com.skyblockutils.utils.TextUtils;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
@@ -101,6 +102,8 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
             ModFunctions.onLeave();
         });
 
+        ClientLifecycleEvents.CLIENT_STOPPING.register(_ -> VoiceChat.onDisconnect());
+
         registerHud("ssu_hud", () -> SsuHud.ELEMENT);
         registerHud("ssu_carry_hud", () -> CarryTracker.ELEMENT);
         registerHud("ssu_slayer_tracker", () -> SlayerTracker.ELEMENT);
@@ -114,6 +117,7 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
             GlaciteTunnelsWaypoints.onWorldRender(context);
             NpcFinder.onWorldRender(context);
             PawPrints.onWorldRender(context);
+            CustomWaypoints.onWorldRender(context);
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {

@@ -2,6 +2,7 @@ package com.skyblockutils.features.hud;
 
 import com.skyblockutils.ModKeyBindings;
 import com.skyblockutils.config.ModConfig;
+import com.skyblockutils.features.NpcFinder;
 import com.skyblockutils.utils.ClipboardUtils;
 import com.skyblockutils.utils.ModStyle;
 import com.skyblockutils.utils.RoundedRect;
@@ -100,6 +101,13 @@ public class MessageHistoryScreen extends Screen {
             boolean insert = this.minecraft.hasShiftDown();
             Style clicked = hud.findStyleAt(event.x(), event.y(), insert);
             if (clicked != null && this.handleComponentClicked(clicked, insert)) return true;
+        }
+        if (event.button() == 1 && !this.searchBox.isMouseOver(event.x(), event.y())) {
+            Style clicked = hud.findStyleAt(event.x(), event.y(), false);
+            if (clicked != null && clicked.getClickEvent() instanceof ClickEvent.RunCommand(String command) && command.startsWith("/snpc ")) {
+                NpcFinder.handleWarpCallback(command.substring(6));
+                return true;
+            }
         }
         return super.mouseClicked(event, doubleClick);
     }

@@ -4,6 +4,8 @@ import com.skyblockutils.ModKeyBindings;
 import com.skyblockutils.StrayersSkyblockUtilsClient;
 import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.features.browser.InGameBrowser;
+import com.skyblockutils.features.inventory.SkyblockItems;
+import com.skyblockutils.utils.FuzzySearch;
 import com.skyblockutils.utils.ModStyle;
 import com.skyblockutils.utils.TextUtils;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
@@ -19,7 +21,10 @@ import net.minecraft.world.item.component.ItemLore;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 public final class WikiLookup {
@@ -28,6 +33,7 @@ public final class WikiLookup {
     private static final Pattern STACK_COUNT = Pattern.compile("\\s+x\\d+$");
     private static final Pattern PET_LEVEL = Pattern.compile("^\\[Lvl \\d+]\\s*");
     private static final Pattern DECORATIONS = Pattern.compile("[✪➊➋➌➍➎⚚✿]");
+    private static final int MAX_SUGGESTIONS = 50;
 
     private WikiLookup() {
     }
@@ -60,8 +66,26 @@ public final class WikiLookup {
         InGameBrowser.open(query.isEmpty() ? HOME_URL : SEARCH_URL + URLEncoder.encode(query, StandardCharsets.UTF_8), parent);
     }
 
-    public static void openHomeFromCommand() {
-        InGameBrowser.openFromCommand(HOME_URL);
+    public static void openFromCommand(String item) {
+        if (item == null || item.isBlank()) {
+            InGameBrowser.openFromCommand(HOME_URL);
+        } else {
+            InGameBrowser.openFromCommand(SEARCH_URL + URLEncoder.encode(item.trim(), StandardCharsets.UTF_8));
+        }
+    }
+
+    public static List<String> suggestItems(String query) {
+        if (SkyblockItems.state() != SkyblockItems.State.READY) {
+            SkyblockItems.ensureLoaded();
+            return List.of();
+        }
+        Set<String> names = new LinkedHashSet<>();
+        for (SkyblockItems.SbItem item : FuzzySearch.searchAny(query, SkyblockItems.items(),
+                i -> List.of(i.name(), i.id().toLowerCase(Locale.ROOT).replace('_', ' ')))) {
+            names.add(item.name());
+            if (names.size() >= MAX_SUGGESTIONS) break;
+        }
+        return List.copyOf(names);
     }
 
     private static String skyblockId(ItemStack stack) {

@@ -3,17 +3,22 @@ package com.skyblockutils.mixin.client;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.skyblockutils.features.NpcFinder;
 import com.skyblockutils.features.chat.SsuChatStyle;
 import com.skyblockutils.features.chat.emoji.EmojiPicker;
 import com.skyblockutils.features.chat.emoji.EmojiRegistry;
 import com.skyblockutils.utils.RoundedRect;
+import net.minecraft.client.gui.ActiveTextCollector;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -29,6 +34,9 @@ public abstract class ChatScreenMixin extends Screen {
 
     @Shadow
     protected EditBox input;
+
+    @Shadow
+    private ChatComponent.DisplayMode displayMode;
 
     @Unique
     private final EmojiPicker ssu$emojiPicker = new EmojiPicker();
@@ -120,6 +128,23 @@ public abstract class ChatScreenMixin extends Screen {
     private void ssu$emojiClick(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         if (event.button() != 0) return;
         if (ssu$emojiPicker.mouseClicked(event.x(), event.y(), this.height, this::ssu$insertEmoji)) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, require = 1)
+    private void ssu$rightClickNpcWarp(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+        if (event.button() != 1) return;
+        if (ssu$emojiPicker.blocksMouse((int) event.x(), (int) event.y(), this.height)) return;
+
+        ActiveTextCollector.ClickableStyleFinder finder = new ActiveTextCollector.ClickableStyleFinder(this.font, (int) event.x(), (int) event.y());
+        this.minecraft.gui.hud.getChat().captureClickableText(finder, this.minecraft.getWindow().getGuiScaledHeight(), this.minecraft.gui.hud.getGuiTicks(), this.displayMode);
+
+        Style clicked = finder.result();
+        if (clicked == null) return;
+
+        if (clicked.getClickEvent() instanceof ClickEvent.RunCommand(String command) && command.startsWith("/snpc ")) {
+            NpcFinder.handleWarpCallback(command.substring(6));
             cir.setReturnValue(true);
         }
     }

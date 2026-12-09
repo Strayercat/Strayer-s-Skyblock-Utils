@@ -30,7 +30,6 @@ public final class VoiceChat {
     static final long SPEAKING_MS = 250;
 
     private static final String HOST = "cawcah.duckdns.org";
-    private static final long OUT_OF_WORLD_GRACE_MS = 5_000;
     private static final long REGISTER_INTERVAL_MS = 20_000;
     private static final long REGISTER_RETRY_MS = 1_000;
     private static final int REGISTER_WARN_ATTEMPTS = 8;
@@ -53,14 +52,17 @@ public final class VoiceChat {
     public static volatile boolean deafened = false;
     static volatile boolean pttDown = false;
 
-    private static boolean running = false;
+    private static volatile boolean running = false;
     private static boolean helloSent = false;
     private static boolean wantsDirty = true;
     private static boolean udpWarned = false;
     private static String audioDevices = "";
     private static long lastRegister = 0;
-    private static long outOfWorldSince = -1;
     private static int unackedRegisters = 0;
+
+    static {
+        Runtime.getRuntime().addShutdownHook(new Thread(VoiceChat::onDisconnect, "SSU Voice Shutdown"));
+    }
 
     public static void tick(Minecraft client) {
         long now = System.currentTimeMillis();
@@ -71,11 +73,9 @@ public final class VoiceChat {
         }
 
         if (client.player == null) {
-            if (outOfWorldSince < 0) outOfWorldSince = now;
-            if (running && now - outOfWorldSince > OUT_OF_WORLD_GRACE_MS) shutdown(false);
+            if (running) shutdown(false);
             return;
         }
-        outOfWorldSince = -1;
 
         if (!running) startup();
         if (!network.isOpen()) return;
@@ -86,6 +86,15 @@ public final class VoiceChat {
         sendWants();
         managePeers(now);
         updateAudio();
+    }
+
+    public static void onDisconnect() {
+        if (!running) return;
+        try {
+            shutdown(false);
+        } catch (Exception e) {
+            LOGGER.warn("Error stopping voice chat", e);
+        }
     }
 
     public static void handleServerMessage(String type, JsonObject msg) {
@@ -203,7 +212,8 @@ public final class VoiceChat {
         }
     }
 
-    private static void startup() {
+    private static synchronized void startup() {
+        if (running) return;
         muted = ModConfig.INSTANCE.voiceMuted;
         deafened = ModConfig.INSTANCE.voiceDeafened;
         network.start();
@@ -214,7 +224,10 @@ public final class VoiceChat {
         LOGGER.info("Voice chat started");
     }
 
-    private static void shutdown(boolean disabled) {
+    private static synchronized void shutdown(boolean disabled) {
+        if (!running) return;
+        running = false;
+
         for (VoicePeer peer : peers.values()) {
             if (peer.state == VoicePeer.State.CONNECTED) network.send(peer);
             peer.jitter.clear();
@@ -228,7 +241,6 @@ public final class VoiceChat {
         audio.stop();
         network.stop();
 
-        running = false;
         helloSent = false;
         wantsDirty = true;
         lastRegister = 0;

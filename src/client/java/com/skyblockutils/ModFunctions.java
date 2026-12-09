@@ -1,10 +1,7 @@
 package com.skyblockutils;
 
 import com.skyblockutils.config.ModConfig;
-import com.skyblockutils.features.DailyReminders;
-import com.skyblockutils.features.NpcFinder;
-import com.skyblockutils.features.PuffTracker;
-import com.skyblockutils.features.Zoom;
+import com.skyblockutils.features.*;
 import com.skyblockutils.features.chat.SeparatedChat;
 import com.skyblockutils.features.coop.CoopListParser;
 import com.skyblockutils.features.dungeons.AutoRejoin;
@@ -18,6 +15,7 @@ import com.skyblockutils.features.inventory.InventoryButtons;
 import com.skyblockutils.features.mining.CorlTimer;
 import com.skyblockutils.features.party.PartyListParser;
 import com.skyblockutils.features.browser.InGameBrowser;
+import com.skyblockutils.features.voice.VoiceChat;
 import com.skyblockutils.features.wiki.WikiLookup;
 import com.skyblockutils.hypixel.HypixelLocation;
 import com.skyblockutils.mixin.client.BossHealthOverlayAccessor;
@@ -57,6 +55,7 @@ public class ModFunctions {
         StrayersSkyblockUtilsClient.isInSkyblock = false;
         AutoRejoin.resetAutoRejoin();
         BestiaryHud.save();
+        VoiceChat.onDisconnect();
         SSUIndicator.disconnect();
         PartyListParser.INSTANCE.reset();
         HypixelLocation.reset();
@@ -76,6 +75,7 @@ public class ModFunctions {
         SideBarUtils.resetLocation();
         ChatBlockRouter.reset();
         DailyReminders.reset();
+        CustomWaypoints.clear();
     }
 
     public static void serverChangeDataReset() {

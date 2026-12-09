@@ -39,6 +39,14 @@
     "cloth-config2": ">=26.2.155"
   },
   "suggests": {
-    "mcef-modern": "*"
+    "mcef-modern": "*",
+    "showthelyrics": "*"
+  },
+  "custom": {
+    "modmenu": {
+      "links": {
+        "Show the Lyrics": "https://www.curseforge.com/minecraft/mc-mods/show-the-lyrics"
+      }
+    }
   }
 }

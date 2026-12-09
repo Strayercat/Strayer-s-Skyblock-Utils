@@ -12,6 +12,8 @@ import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -22,6 +24,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class CoopListParser {
+    private static final Logger LOGGER = LoggerFactory.getLogger("SSU Coop");
     private static final long CHANGE_DELAY_MS = 1_000;
     private static final long MIN_INTERVAL_MS = 5_000;
     private static final long OPEN_WINDOW_MS = 1_500;
@@ -58,10 +61,14 @@ public class CoopListParser {
             }
         }
 
-        if (containerId != -1 && now > expectContentUntil) closeHidden(client);
+        if (containerId != -1 && now > expectContentUntil) {
+            LOGGER.info("Coop menu {} opened but no contents arrived, closing", containerId);
+            closeHidden(client);
+        }
         if (containerId == -1 && expectOpenUntil != 0 && now > expectOpenUntil) {
             expectOpenUntil = 0;
             muteSoundsUntil = 0;
+            LOGGER.info("No coop menu opened (attempt {}/{})", attempts, MAX_ATTEMPTS);
             if (attempts < MAX_ATTEMPTS) {
                 pendingAt = now + RETRY_DELAY_MS;
                 urgent = true;
@@ -97,11 +104,14 @@ public class CoopListParser {
             return false;
         }
         if (System.currentTimeMillis() > expectOpenUntil) return false;
-        if (!TextUtils.clean(title).startsWith("Profile:")) {
+        String cleanTitle = TextUtils.clean(title);
+        if (!cleanTitle.startsWith("Profile:")) {
+            LOGGER.info("Expected coop menu but got title '{}'", cleanTitle);
             expectOpenUntil = 0;
             muteSoundsUntil = 0;
             return false;
         }
+        LOGGER.info("Coop menu opened: '{}'", cleanTitle);
         expectOpenUntil = 0;
         attempts = MAX_ATTEMPTS;
         containerId = id;
@@ -155,6 +165,7 @@ public class CoopListParser {
         expectOpenUntil = now + OPEN_WINDOW_MS;
         muteSoundsUntil = now + OPEN_WINDOW_MS + CONTENT_WINDOW_MS;
         if (client.getConnection() == null) return;
+        LOGGER.info("Requesting coop menu (attempt {}/{})", attempts, MAX_ATTEMPTS);
         client.getConnection().sendCommand("coopmanage");
     }
 
@@ -172,10 +183,13 @@ public class CoopListParser {
         Set<String> found = new LinkedHashSet<>();
 
         for (ItemStack stack : items) {
-            if (stack.isEmpty() || !stack.is(Items.PLAYER_HEAD) || !hasStatusLine(stack)) continue;
+            if (stack.isEmpty() || !stack.is(Items.PLAYER_HEAD)) continue;
             String name = TextUtils.clean(stack.getHoverName());
+            boolean status = hasStatusLine(stack);
             Matcher m = MEMBER.matcher(name);
-            if (!m.matches()) continue;
+            boolean matched = m.matches();
+            LOGGER.info("Coop head '{}' status={} nameMatch={}", name, status, matched);
+            if (!status || !matched) continue;
             String member = m.group(1);
             if (!member.equalsIgnoreCase(self)) found.add(member);
         }
@@ -183,6 +197,7 @@ public class CoopListParser {
         members.clear();
         members.addAll(found);
         SSUIndicator.setCoopMembers(members);
+        LOGGER.info("Coop members: {}", members);
     }
 
     private static boolean hasStatusLine(ItemStack stack) {

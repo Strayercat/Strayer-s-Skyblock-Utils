@@ -20,6 +20,8 @@ import javax.sound.sampled.Mixer;
 import javax.sound.sampled.SourceDataLine;
 import javax.sound.sampled.TargetDataLine;
 
+import static com.skyblockutils.features.voice.VoiceChat.pttDown;
+
 final class VoiceAudio {
     static final String DEFAULT_DEVICE = "Default";
 
@@ -186,8 +188,8 @@ final class VoiceAudio {
             }
 
             boolean open = switch (mode) {
-                case PUSH_TO_TALK -> VoiceChat.pttDown;
-                case VOICE_ACTIVATION -> levelOpen;
+                case PUSH_TO_TALK -> pttDown;
+                case VOICE_ACTIVATION -> levelOpen && !pttDown;
                 case SMART -> smartOpen;
             };
             if (VoiceChat.muted || VoiceChat.deafened) open = false;
