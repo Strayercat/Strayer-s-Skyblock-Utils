@@ -99,12 +99,13 @@ public class ModCommands {
                         .then(ClientCommands.argument("id", StringArgumentType.greedyString())
                                 .suggests(ModCommands::waypointRemoveSuggestions)
                                 .executes(run(ModCommands::removeWaypoint))))
-                .then(ClientCommands.argument("pos", RelativeBlockPosArgument.blockPos())
-                        .then(ClientCommands.argument("name", StringArgumentType.string())
-                                .executes(run(context -> addWaypoint(context, "banner")))
-                                .then(ClientCommands.argument("type", StringArgumentType.word())
-                                        .suggests(suggest(() -> WAYPOINT_TYPES))
-                                        .executes(run(context -> addWaypoint(context, StringArgumentType.getString(context, "type")))))));
+                .then(ClientCommands.literal("add")
+                        .then(ClientCommands.argument("pos", RelativeBlockPosArgument.blockPos())
+                                .then(ClientCommands.argument("name", StringArgumentType.string())
+                                        .executes(run(context -> addWaypoint(context, "banner")))
+                                        .then(ClientCommands.argument("type", StringArgumentType.word())
+                                                .suggests(suggest(() -> WAYPOINT_TYPES))
+                                                .executes(run(context -> addWaypoint(context, StringArgumentType.getString(context, "type"))))))));
     }
 
     private static void addWaypoint(CommandContext<FabricClientCommandSource> context, String type) {
