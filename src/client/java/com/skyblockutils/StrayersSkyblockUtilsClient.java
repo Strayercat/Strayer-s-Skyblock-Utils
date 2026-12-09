@@ -183,7 +183,7 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
                 if (!ChatBlockRouter.handle(message, filtered::get)) return false;
                 return passesChatFilters(message, false, filtered);
             }
-            return passesChatFilters(message, overlay);
+            return passesChatFilters(message, true);
         });
 
         ClientSendMessageEvents.MODIFY_CHAT.register(ChatModifications::prepareOutgoingChat);
