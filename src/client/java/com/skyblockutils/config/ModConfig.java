@@ -34,6 +34,7 @@ public class ModConfig {
     @SerializedName(value = "browserInGame", alternate = "wikiInGame")
     public boolean browserInGame = true;
     public boolean wikiTooltipHint = true;
+    public boolean coflTooltipHint = true;
     @SerializedName(value = "browserPreload", alternate = "wikiPreload")
     public boolean browserPreload = true;
     public boolean chatFiltersEnabled = true;
@@ -69,6 +70,7 @@ public class ModConfig {
     public boolean hudEnabled = true;
     public boolean inventoryButtons = true;
     public boolean stashHud = false;
+    public boolean recipeHud = true;
     public boolean bestiaryHudHideInCatacombs = true;
     public boolean bestiaryHudShowMaxed = true;
     public int hudScale = 100;

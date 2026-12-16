@@ -33,6 +33,8 @@ import com.skyblockutils.features.textures.F7VoidLava;
 import com.skyblockutils.features.textures.ObviousGemstones;
 import com.skyblockutils.features.voice.VoiceChat;
 import com.skyblockutils.features.voice.VoiceHud;
+import com.skyblockutils.features.cofl.CoflLookup;
+import com.skyblockutils.features.hud.RecipeHud;
 import com.skyblockutils.features.wiki.WikiLookup;
 import com.skyblockutils.hypixel.HypixelApi;
 import com.skyblockutils.hypixel.HypixelLocation;
@@ -88,6 +90,8 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
         GuiBlocker.init();
         BestiaryHud.register();
         WikiLookup.register();
+        CoflLookup.register();
+        RecipeHud.register();
         AboutScreen.registerInfoButton();
         DailyReminders.init();
         F7VoidLava.register();
@@ -111,6 +115,7 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
         registerHud("ssu_voice_chat", () -> VoiceHud.ELEMENT);
         registerHud("ssu_stash_hud", () -> StashHud.ELEMENT);
         registerHud("ssu_bestiary_hud", () -> BestiaryHud.ELEMENT);
+        registerHud("ssu_recipe_hud", () -> RecipeHud.ELEMENT);
         HudElementRegistry.attachElementBefore(VanillaHudElements.TITLE_AND_SUBTITLE, SSU.id("ssu_custom_scoreboard"), (context, _) -> HudManager.render(CustomSidebar.ELEMENT, context));
 
         LevelRenderEvents.END_MAIN.register(context -> {

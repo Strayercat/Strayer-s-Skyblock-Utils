@@ -24,6 +24,7 @@ import com.skyblockutils.features.glowingPlayers.GlowingPlayers;
 import com.skyblockutils.features.glowingPlayers.GlowingPlayersGui;
 import com.skyblockutils.features.guild.GuildListParser;
 import com.skyblockutils.features.hud.BestiaryHud;
+import com.skyblockutils.features.hud.RecipeHud;
 import com.skyblockutils.features.hud.layout.HudEditScreen;
 import com.skyblockutils.features.inventory.ButtonEditScreen;
 import com.skyblockutils.features.party.PartyInviteNotifications;
@@ -31,6 +32,7 @@ import com.skyblockutils.features.party.PartyListParser;
 import com.skyblockutils.features.slayer.CarryTracker;
 import com.skyblockutils.features.slayer.SlayerTracker;
 import com.skyblockutils.features.browser.InGameBrowser;
+import com.skyblockutils.features.cofl.CoflLookup;
 import com.skyblockutils.features.wiki.WikiLookup;
 import com.skyblockutils.hypixel.HypixelLocation;
 import com.skyblockutils.utils.*;
@@ -78,6 +80,8 @@ public class ModCommands {
                 .then(dev())
                 .then(npcFinder())
                 .then(wiki())
+                .then(cofl())
+                .then(recipes())
                 .then(skycrypt())
                 .then(waypoint())
                 .then(ClientCommands.literal("partyinvites").executes(run(ModCommands::showPartyInvites)))
@@ -347,6 +351,41 @@ public class ModCommands {
                             return builder.buildFuture();
                         })
                         .executes(run(context -> WikiLookup.openFromCommand(StringArgumentType.getString(context, "item")))));
+    }
+
+    private static LiteralArgumentBuilder<FabricClientCommandSource> cofl() {
+        return ClientCommands.literal("cofl")
+                .executes(run(() -> CoflLookup.openFromCommand(null)))
+                .then(ClientCommands.argument("item", StringArgumentType.greedyString())
+                        .suggests((_, builder) -> {
+                            CoflLookup.suggestItems(builder.getRemaining()).forEach(builder::suggest);
+                            return builder.buildFuture();
+                        })
+                        .executes(run(context -> CoflLookup.openFromCommand(StringArgumentType.getString(context, "item")))));
+    }
+
+    private static LiteralArgumentBuilder<FabricClientCommandSource> recipes() {
+        return ClientCommands.literal("recipes")
+                .then(ClientCommands.literal("clear").executes(run(context -> {
+                    int count = RecipeHud.clear();
+                    context.getSource().sendFeedback(Component.literal("§aUnpinned " + count + " recipe" + (count == 1 ? "" : "s")));
+                })))
+                .then(ClientCommands.literal("remove")
+                        .executes(run(context -> {
+                            if (!RecipeHud.removeCurrent()) context.getSource().sendFeedback(Component.literal("§cNo pinned recipes"));
+                        }))
+                        .then(ClientCommands.argument("item", StringArgumentType.greedyString())
+                                .suggests((_, builder) -> {
+                                    String remaining = builder.getRemaining().toLowerCase(Locale.ROOT);
+                                    for (String name : RecipeHud.pinnedNames()) {
+                                        if (name.toLowerCase(Locale.ROOT).startsWith(remaining)) builder.suggest(name);
+                                    }
+                                    return builder.buildFuture();
+                                })
+                                .executes(run(context -> {
+                                    String item = StringArgumentType.getString(context, "item");
+                                    if (!RecipeHud.remove(item)) context.getSource().sendFeedback(Component.literal("§cNo pinned recipe named §e" + item));
+                                }))));
     }
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> skycrypt() {

@@ -71,7 +71,7 @@ public class ClothConfigHandler {
 
         general.addEntry(eb.startBooleanToggle(Component.literal("Use In-Game Browser"), ModConfig.INSTANCE.browserInGame)
                 .setDefaultValue(true)
-                .setTooltip(Component.literal("Opens the wiki and SkyCrypt inside the game. Turn off to use your normal browser instead"))
+                .setTooltip(Component.literal("Opens the wiki, SkyCofl and SkyCrypt inside the game. Turn off to use your normal browser instead"))
                 .setSaveConsumer(v -> ModConfig.INSTANCE.browserInGame = v).build());
 
         general.addEntry(eb.startBooleanToggle(Component.literal("Preload In-Game Browser"), ModConfig.INSTANCE.browserPreload)
@@ -83,6 +83,11 @@ public class ClothConfigHandler {
                 .setDefaultValue(true)
                 .setTooltip(Component.literal("Adds a line to SkyBlock item tooltips showing the Open Wiki key"))
                 .setSaveConsumer(v -> ModConfig.INSTANCE.wikiTooltipHint = v).build());
+
+        general.addEntry(eb.startBooleanToggle(Component.literal("SkyCofl Tooltip Hint"), ModConfig.INSTANCE.coflTooltipHint)
+                .setDefaultValue(true)
+                .setTooltip(Component.literal("Adds a line to SkyBlock item tooltips showing the Open SkyCofl key"))
+                .setSaveConsumer(v -> ModConfig.INSTANCE.coflTooltipHint = v).build());
 
         general.addEntry(eb.startBooleanToggle(Component.literal("Party Glow"), ModConfig.INSTANCE.partyGlow)
                 .setDefaultValue(true).setTooltip(Component.literal("Whether or not party members should automatically glow"))
@@ -228,6 +233,7 @@ public class ClothConfigHandler {
         hud.addEntry(hudToggle(eb, "Slayer Tracker HUD", ModConfig.INSTANCE.slayerTrackerHud, true, "Your current slayer with session kills, kill times and XP", v -> ModConfig.INSTANCE.slayerTrackerHud = v));
         hud.addEntry(hudToggle(eb, "Carry Tracker HUD", ModConfig.INSTANCE.carryTrackerHud, true, "Progress of the slayer carries started with /ssu carry", v -> ModConfig.INSTANCE.carryTrackerHud = v));
         hud.addEntry(hudToggle(eb, "Bestiary HUD", ModConfig.INSTANCE.bestiaryHud, true, "Tracks your bestiary kills and shows the last mobs you killed", v -> ModConfig.INSTANCE.bestiaryHud = v));
+        hud.addEntry(hudToggle(eb, "Recipe HUD", ModConfig.INSTANCE.recipeHud, true, "Press the Pin Recipe key (default R) on a recipe's Supercraft button or result to pin or unpin it. Hold the key + Left/Right Arrow to switch recipes, the key + Delete to unpin the shown one, or use /ssu recipes remove [item]", v -> ModConfig.INSTANCE.recipeHud = v));
         hud.addEntry(hudToggle(eb, "Stash HUD", ModConfig.INSTANCE.stashHud, false, "How much is in your item and material stash, hides the stash reminders from chat", v -> ModConfig.INSTANCE.stashHud = v));
         hud.addEntry(hudToggle(eb, "Voice HUD", ModConfig.INSTANCE.voiceHud, true, "Who is connected and talking in voice chat", v -> ModConfig.INSTANCE.voiceHud = v));
         hud.addEntry(hudToggle(eb, "System Messages HUD", ModConfig.INSTANCE.separateMessage, false, "Moves server sent messages out of chat into their own HUD", v -> ModConfig.INSTANCE.separateMessage = v));

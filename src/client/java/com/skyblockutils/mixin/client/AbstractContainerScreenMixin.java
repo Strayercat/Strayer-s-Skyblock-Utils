@@ -4,13 +4,14 @@ import com.skyblockutils.ModKeyBindings;
 import com.skyblockutils.StrayersSkyblockUtilsClient;
 import com.skyblockutils.features.inventory.ButtonIcons;
 import com.skyblockutils.features.inventory.InventoryButtons;
+import com.skyblockutils.features.cofl.CoflLookup;
+import com.skyblockutils.features.hud.RecipeHud;
 import com.skyblockutils.features.wiki.WikiLookup;
 import com.skyblockutils.utils.ClipboardUtils;
 import com.skyblockutils.utils.OnScreenNotification;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.Nullable;
@@ -34,8 +35,7 @@ public abstract class AbstractContainerScreenMixin {
     protected int topPos;
 
     @Inject(method = "extractContents", at = @At("TAIL"))
-    private void ssu$inventoryButtons(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
-        if (!((Object) this instanceof InventoryScreen) || !InventoryButtons.active()) return;
+    private void ssu$inventoryButtons(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo ci) {
         InventoryButtons.extractPanel(graphics, Minecraft.getInstance().font, leftPos, topPos, mouseX, mouseY);
     }
 
@@ -58,5 +58,19 @@ public abstract class AbstractContainerScreenMixin {
         if (hoveredSlot == null || !hoveredSlot.hasItem()) return;
         WikiLookup.open(hoveredSlot.getItem(), (AbstractContainerScreen<?>) (Object) this);
         cir.setReturnValue(true);
+    }
+
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    private void ssu$openCofl(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
+        if (!StrayersSkyblockUtilsClient.isInSkyblock || !ModKeyBindings.COFL_KEY.matches(event)) return;
+        if (hoveredSlot == null || !hoveredSlot.hasItem()) return;
+        CoflLookup.open(hoveredSlot.getItem(), (AbstractContainerScreen<?>) (Object) this);
+        cir.setReturnValue(true);
+    }
+
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    private void ssu$pinRecipe(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
+        if (!StrayersSkyblockUtilsClient.isInSkyblock || !ModKeyBindings.RECIPE_KEY.matches(event)) return;
+        if (RecipeHud.handleKey((AbstractContainerScreen<?>) (Object) this, hoveredSlot)) cir.setReturnValue(true);
     }
 }

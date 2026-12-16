@@ -10,6 +10,7 @@ public final class ConfigPaths {
     public static final Path ROOT = FabricLoader.getInstance().getConfigDir().resolve("SSU");
     public static final Path CONFIG = ROOT.resolve("config.json");
     public static final Path CHAT_FILTERS = ROOT.resolve("ChatFilters.json");
+    public static final Path RECIPES = ROOT.resolve("PinnedRecipes.json");
     public static final Path BUTTONS_DIR = ROOT.resolve("buttons");
     public static final Path BUTTONS = BUTTONS_DIR.resolve("Buttons.json");
     public static final Path SAVED_BUTTONS = BUTTONS_DIR.resolve("saved");

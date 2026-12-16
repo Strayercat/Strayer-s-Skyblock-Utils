@@ -80,6 +80,18 @@ public class ModKeyBindings {
             GLFW.GLFW_KEY_U,
             SSU_CATEGORY);
 
+    public static final KeyMapping COFL_KEY = new KeyMapping(
+            "key.ssu.openCofl",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_I,
+            SSU_CATEGORY);
+
+    public static final KeyMapping RECIPE_KEY = new KeyMapping(
+            "key.ssu.pinRecipe",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_R,
+            SSU_CATEGORY);
+
     public static final KeyMapping COPY_ICON_KEY = new KeyMapping(
             "key.ssu.copyIcon",
             InputConstants.Type.KEYSYM,
@@ -99,6 +111,8 @@ public class ModKeyBindings {
         KeyMappingHelper.registerKeyMapping(VOICE_DEAFEN_KEY);
         KeyMappingHelper.registerKeyMapping(COPY_SYSTEM_MESSAGE_KEY);
         KeyMappingHelper.registerKeyMapping(WIKI_KEY);
+        KeyMappingHelper.registerKeyMapping(COFL_KEY);
+        KeyMappingHelper.registerKeyMapping(RECIPE_KEY);
         KeyMappingHelper.registerKeyMapping(COPY_ICON_KEY);
     }
 }

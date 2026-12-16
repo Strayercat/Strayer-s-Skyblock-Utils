@@ -88,7 +88,7 @@ public final class WikiLookup {
         return List.copyOf(names);
     }
 
-    private static String skyblockId(ItemStack stack) {
+    public static String skyblockId(ItemStack stack) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         return data == null ? "" : data.copyTag().getStringOr("id", "");
     }
@@ -97,7 +97,7 @@ public final class WikiLookup {
         return !skyblockId(stack).isEmpty() && !isMenuButton(stack);
     }
 
-    private static boolean isMenuButton(ItemStack stack) {
+    public static boolean isMenuButton(ItemStack stack) {
         ItemLore lore = stack.get(DataComponents.LORE);
         if (lore == null) return false;
         for (Component line : lore.lines()) {
@@ -113,7 +113,7 @@ public final class WikiLookup {
         return name.getString();
     }
 
-    private static String query(ItemStack stack) {
+    public static String query(ItemStack stack) {
         String name = TextUtils.strip(originalName(stack));
         name = DECORATIONS.matcher(name).replaceAll("");
         name = PET_LEVEL.matcher(name.trim()).replaceFirst("");

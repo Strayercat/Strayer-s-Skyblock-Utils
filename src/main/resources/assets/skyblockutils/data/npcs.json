@@ -70,7 +70,7 @@
     "Oringo": [-34, 70, 5],
     "Fear Mongerer": [-32, 70, 6],
     "Tyashoi Alchemist": [71, 72, -85],
-    "Hoppity": [56, 71, -2],
+    "Hoppity": [23, 77, 117],
     "Susan": [-1, 80, 25],
     "Agnes": [10, 76, 2],
     "Alcina": [17, 76, 1],
@@ -304,7 +304,9 @@
     "Gary": [53, 104, 56],
     "Terry": [-92, 79, 25],
     "Banker Barry": [20, 78, 44],
-    "Einary": [-16, 77, 63]
+    "Einary": [-16, 77, 63],
+    "Frozen Alex": [-44, 85, -2],
+    "Generow": [-11, 77, 93]
   },
   "Rift": {
     "Alatar": [-47, 117, 70],

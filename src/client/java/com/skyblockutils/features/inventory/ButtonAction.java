@@ -5,6 +5,7 @@ import com.skyblockutils.config.ClothConfigHandler;
 import com.skyblockutils.features.browser.InGameBrowser;
 import com.skyblockutils.features.glowingPlayers.GlowingPlayersGui;
 import com.skyblockutils.features.hud.layout.HudEditScreen;
+import com.skyblockutils.features.cofl.CoflLookup;
 import com.skyblockutils.features.wiki.WikiLookup;
 import com.skyblockutils.utils.ScreenOpener;
 import net.minecraft.client.Minecraft;
@@ -32,6 +33,7 @@ public record ButtonAction(Type type, String value) {
 
     public enum Ssu {
         WIKI("wiki", "Wiki"),
+        COFL("cofl", "SkyCofl"),
         SKYCRYPT("skycrypt", "My SkyCrypt"),
         HUD("hud", "HUD Editor"),
         CONFIG("config", "SSU Config"),
@@ -54,6 +56,7 @@ public record ButtonAction(Type type, String value) {
         void run() {
             switch (this) {
                 case WIKI -> WikiLookup.openFromCommand(null);
+                case COFL -> CoflLookup.openFromCommand(null);
                 case SKYCRYPT -> ModCommands.openSkyCrypt(Minecraft.getInstance().getUser().getName());
                 case HUD -> ScreenOpener.openNextTick(HudEditScreen::new);
                 case CONFIG -> ScreenOpener.openNextTick(ClothConfigHandler::createConfigScreen);
