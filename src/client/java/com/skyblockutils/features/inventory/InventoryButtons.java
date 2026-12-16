@@ -10,13 +10,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 
 import java.io.InputStream;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -54,6 +52,13 @@ public final class InventoryButtons {
     private static final int FACE_H = 2;
     private static final Identifier INVENTORY_TEXTURE = Identifier.withDefaultNamespace("textures/gui/container/inventory.png");
 
+    private static final int ARROW_W = 7;
+    private static final int ARROW_GAP = 1;
+    private static final int ARROW_COLOR = 0xFF404040;
+    private static final int ARROW_DISABLED = 0xFF8B8B8B;
+    private static final int ARROW_HOVER = 0x60FFFFFF;
+
+    private static int page;
     private static Identifier sampledTexture;
     private static int sampledGeneration = -1;
     private static int background = FALLBACK_BACKGROUND;
@@ -77,6 +82,41 @@ public final class InventoryButtons {
 
     public static ButtonLayout.ButtonSet currentSet() {
         return ButtonLayout.INSTANCE.set(HudManager.currentLocation());
+    }
+
+    public static int currentPage(ButtonLayout.ButtonSet set) {
+        page = Math.clamp(page, 0, set.pageCount() - 1);
+        return page;
+    }
+
+    public static int arrowX(int direction) {
+        return direction > 0 ? GRID_W - ARROW_W : GRID_W - 2 * ARROW_W - ARROW_GAP;
+    }
+
+    public static int arrowAt(double x, double y, int pageCount) {
+        if (pageCount <= 1 || y < 0 || y >= LABEL_H) return 0;
+        if (x >= arrowX(1) && x < arrowX(1) + ARROW_W) return 1;
+        if (x >= arrowX(-1) && x < arrowX(-1) + ARROW_W) return -1;
+        return 0;
+    }
+
+    public static boolean canTurn(int current, int pageCount, int direction) {
+        int target = current + direction;
+        return direction != 0 && target >= 0 && target < pageCount;
+    }
+
+    public static void drawArrows(GuiGraphicsExtractor graphics, int x, int y, int current, int pageCount, int hovered) {
+        if (pageCount <= 1) return;
+        for (int direction : new int[]{-1, 1}) {
+            boolean enabled = canTurn(current, pageCount, direction);
+            int bx = x + arrowX(direction);
+            if (enabled && hovered == direction) graphics.fill(bx, y - 1, bx + ARROW_W, y + 6, ARROW_HOVER);
+            int color = enabled ? ARROW_COLOR : ARROW_DISABLED;
+            for (int i = 0; i < 3; i++) {
+                int column = direction > 0 ? 2 - i : i;
+                graphics.fill(bx + 2 + column, y + 2 - i, bx + 3 + column, y + 3 + i, color);
+            }
+        }
     }
 
     public static int rowY(int row) {
@@ -105,16 +145,22 @@ public final class InventoryButtons {
 
     private static ButtonLayout.Button buttonAt(int left, int top, double mouseX, double mouseY) {
         Hit hit = hitAt(mouseX - left - FIRST_X, mouseY - top - FIRST_Y);
-        return hit == null || hit.isLabel() ? null : currentSet().button(hit.row(), hit.column());
+        if (hit == null || hit.isLabel()) return null;
+        ButtonLayout.ButtonSet set = currentSet();
+        return set.page(currentPage(set)).button(hit.row(), hit.column());
     }
 
     public static void extractPanel(GuiGraphicsExtractor graphics, Font font, int left, int top, int mouseX, int mouseY) {
         draw(graphics, left, top, mouseX, mouseY);
-        drawLabels(graphics, font, currentSet(), left + FIRST_X, top + FIRST_Y);
+        ButtonLayout.ButtonSet set = currentSet();
+        int current = currentPage(set);
+        drawLabels(graphics, font, set.page(current), left + FIRST_X, top + FIRST_Y);
+        int hovered = arrowAt(mouseX - left - FIRST_X, mouseY - top - FIRST_Y, set.pageCount());
+        drawArrows(graphics, left + FIRST_X, top + FIRST_Y, current, set.pageCount(), hovered);
     }
 
     public static void coverOffhand(GuiGraphicsExtractor graphics, int left, int top) {
-        graphics.fill(left + OFFHAND_X, top + OFFHAND_Y, left + OFFHAND_X + OFFHAND_SIZE, top + OFFHAND_Y + OFFHAND_SIZE, backgroundColor(INVENTORY_TEXTURE));
+        graphics.fill(left + OFFHAND_X, top + OFFHAND_Y, left + OFFHAND_X + OFFHAND_SIZE, top + OFFHAND_Y + OFFHAND_SIZE, backgroundColor());
     }
 
     public static boolean coversMostly(int left, int top, int x, int y, int w, int h) {
@@ -152,16 +198,22 @@ public final class InventoryButtons {
     }
 
     public static void drawGrid(GuiGraphicsExtractor graphics, Font font, ButtonLayout.ButtonSet set, int x, int y, Hit hovered) {
+        drawGrid(graphics, font, set, 0, x, y, hovered, 0);
+    }
+
+    public static void drawGrid(GuiGraphicsExtractor graphics, Font font, ButtonLayout.ButtonSet set, int current, int x, int y, Hit hovered, int hoveredArrow) {
+        ButtonLayout.Page page = set.page(current);
         for (int row = 0; row < ButtonLayout.ROWS; row++) {
             for (int column = 0; column < ButtonLayout.COLUMNS; column++) {
                 boolean hot = hovered != null && hovered.row() == row && hovered.column() == column;
-                drawCell(graphics, font, set.button(row, column), x + buttonX(column), y + buttonY(row), hot);
+                drawCell(graphics, font, page.button(row, column), x + buttonX(column), y + buttonY(row), hot);
             }
         }
-        drawLabels(graphics, font, set, x, y);
+        drawLabels(graphics, font, page, x, y);
+        drawArrows(graphics, x, y, current, set.pageCount(), hoveredArrow);
     }
 
-    public static void drawLabels(GuiGraphicsExtractor graphics, Font font, ButtonLayout.ButtonSet set, int x, int y) {
+    public static void drawLabels(GuiGraphicsExtractor graphics, Font font, ButtonLayout.Page set, int x, int y) {
         graphics.pose().pushMatrix();
         graphics.pose().translate(x + 1, y);
         graphics.pose().scale(LABEL_SCALE, LABEL_SCALE);
@@ -172,11 +224,12 @@ public final class InventoryButtons {
     }
 
     private static void draw(GuiGraphicsExtractor graphics, int left, int top, int mouseX, int mouseY) {
-        graphics.fill(left + AREA_X, top + AREA_Y, left + AREA_X + AREA_W, top + AREA_Y + AREA_H, backgroundColor(InventoryButtons.INVENTORY_TEXTURE));
+        graphics.fill(left + AREA_X, top + AREA_Y, left + AREA_X + AREA_W, top + AREA_Y + AREA_H, backgroundColor());
 
         Font font = Minecraft.getInstance().font;
         Hit hovered = hitAt(mouseX - left - FIRST_X, mouseY - top - FIRST_Y);
-        ButtonLayout.ButtonSet set = currentSet();
+        ButtonLayout.ButtonSet buttons = currentSet();
+        ButtonLayout.Page set = buttons.page(currentPage(buttons));
         for (int row = 0; row < ButtonLayout.ROWS; row++) {
             for (int column = 0; column < ButtonLayout.COLUMNS; column++) {
                 boolean hot = hovered != null && hovered.row() == row && hovered.column() == column;
@@ -185,17 +238,17 @@ public final class InventoryButtons {
         }
     }
 
-    private static int backgroundColor(Identifier texture) {
+    private static int backgroundColor() {
         ButtonIcons.checkReload();
-        if (texture.equals(sampledTexture) && sampledGeneration == ButtonIcons.generation()) return background;
-        sampledTexture = texture;
+        if (InventoryButtons.INVENTORY_TEXTURE.equals(sampledTexture) && sampledGeneration == ButtonIcons.generation()) return background;
+        sampledTexture = InventoryButtons.INVENTORY_TEXTURE;
         sampledGeneration = ButtonIcons.generation();
-        background = sample(texture);
+        background = sample();
         return background;
     }
 
-    private static int sample(Identifier texture) {
-        Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(texture);
+    private static int sample() {
+        Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(InventoryButtons.INVENTORY_TEXTURE);
         if (resource.isEmpty()) return FALLBACK_BACKGROUND;
         try (InputStream stream = resource.get().open(); NativeImage image = NativeImage.read(stream)) {
             int factor = Math.max(1, image.getWidth() / 256);
@@ -217,15 +270,22 @@ public final class InventoryButtons {
     public static void extractTooltip(GuiGraphicsExtractor graphics, Font font, int left, int top, int mouseX, int mouseY) {
         ButtonLayout.Button button = buttonAt(left, top, mouseX, mouseY);
         if (button == null) return;
-        List<Component> lines = button.tooltip();
-        if (!lines.isEmpty()) graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+        ButtonTooltip.draw(graphics, font, button, mouseX, mouseY);
     }
 
-    public static boolean click(AbstractContainerScreen<?> screen, int left, int top, double mouseX, double mouseY) {
+    public static boolean click(AbstractContainerScreen<?> screen, int left, int top, double mouseX, double mouseY, int mouseButton) {
+        if (mouseButton != 0 && mouseButton != 1) return false;
+        ButtonLayout.ButtonSet set = currentSet();
+        int current = currentPage(set);
+        int direction = arrowAt(mouseX - left - FIRST_X, mouseY - top - FIRST_Y, set.pageCount());
+        if (direction != 0) {
+            if (mouseButton == 0 && canTurn(current, set.pageCount(), direction)) page = current + direction;
+            return true;
+        }
         ButtonLayout.Button button = buttonAt(left, top, mouseX, mouseY);
         if (button == null) return false;
         Minecraft client = Minecraft.getInstance();
-        button.actionFor(client.hasShiftDown(), client.hasControlDown()).run(screen);
+        button.actionFor(mouseButton == 1, client.hasShiftDown(), client.hasControlDown()).run(screen);
         return true;
     }
 }

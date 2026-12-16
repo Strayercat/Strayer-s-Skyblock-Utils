@@ -55,8 +55,7 @@ public abstract class InventoryScreenMixin extends AbstractRecipeBookScreen<@Not
 
     @Override
     public boolean mouseClicked(@NotNull MouseButtonEvent event, boolean doubleClick) {
-        if (InventoryButtons.active() && event.button() == 0
-                && InventoryButtons.click(this, leftPos, topPos, event.x(), event.y())) {
+        if (InventoryButtons.active() && InventoryButtons.click(this, leftPos, topPos, event.x(), event.y(), event.button())) {
             return true;
         }
         return super.mouseClicked(event, doubleClick);

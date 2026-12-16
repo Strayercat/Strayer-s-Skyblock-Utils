@@ -27,6 +27,7 @@ import com.skyblockutils.features.hud.BestiaryHud;
 import com.skyblockutils.features.hud.RecipeHud;
 import com.skyblockutils.features.hud.layout.HudEditScreen;
 import com.skyblockutils.features.inventory.ButtonEditScreen;
+import com.skyblockutils.features.inventory.ButtonLayout;
 import com.skyblockutils.features.party.PartyInviteNotifications;
 import com.skyblockutils.features.party.PartyListParser;
 import com.skyblockutils.features.slayer.CarryTracker;
@@ -58,10 +59,11 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class ModCommands {
-    private static final List<String> FLOORS = List.of("off", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "f1", "f2", "f3", "f4", "f5", "f6", "f7");
+    public static final List<String> FLOORS = List.of("off", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "f1", "f2", "f3", "f4", "f5", "f6", "f7");
     private static final String USERNAME = "^[A-Za-z0-9_]{1,16}$";
-    private static final String SKYCRYPT_URL = "https://sky.shiiyu.moe/stats/";
-    private static final List<String> WAYPOINT_TYPES = List.of("banner", "text");
+    private static final String SKYCRYPT_HOME = "https://sky.shiiyu.moe/";
+    private static final String SKYCRYPT_URL = SKYCRYPT_HOME + "stats/";
+    public static final List<String> WAYPOINT_TYPES = List.of("banner", "text");
     private static final String NEAREST = "nearest";
 
     private ModCommands() {
@@ -75,7 +77,15 @@ public class ModCommands {
                 .then(slayer())
                 .then(ClientCommands.literal("hud").executes(run(() -> ScreenOpener.openNextTick(HudEditScreen::new))))
                 .then(ClientCommands.literal("config").executes(run(() -> ScreenOpener.openNextTick(ClothConfigHandler::createConfigScreen))))
-                .then(ClientCommands.literal("buttons").executes(run(() -> ScreenOpener.openNextTick(ButtonEditScreen::new))))
+                .then(ClientCommands.literal("buttons").executes(run(() -> ScreenOpener.openNextTick(ButtonEditScreen::new)))
+                        .then(ClientCommands.literal("reset")
+                                .executes(run(context -> context.getSource().sendFeedback(Component.literal(
+                                        "§cThis replaces every location and page with the default buttons. Run §e/ssu buttons reset confirm §cto do it."))))
+                                .then(ClientCommands.literal("confirm").executes(run(context -> {
+                                    ButtonLayout.INSTANCE = ButtonLayout.defaults();
+                                    ButtonLayout.save();
+                                    context.getSource().sendFeedback(Component.literal("§aInventory buttons reset to the default layout."));
+                                })))))
                 .then(glowingPlayers())
                 .then(dev())
                 .then(npcFinder())
@@ -95,10 +105,7 @@ public class ModCommands {
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> waypoint() {
         return ClientCommands.literal("waypoint")
-                .then(ClientCommands.literal("clear").executes(run(context -> {
-                    int count = CustomWaypoints.clear();
-                    context.getSource().sendFeedback(Component.literal("§aCleared " + count + " waypoint" + (count == 1 ? "" : "s")));
-                })))
+                .then(ClientCommands.literal("clear").executes(run(context -> clearWaypoints(context.getSource()::sendFeedback))))
                 .then(ClientCommands.literal("remove")
                         .then(ClientCommands.argument("id", StringArgumentType.greedyString())
                                 .suggests(ModCommands::waypointRemoveSuggestions)
@@ -113,57 +120,77 @@ public class ModCommands {
     }
 
     private static void addWaypoint(CommandContext<FabricClientCommandSource> context, String type) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) return;
+        BlockPos pos = RelativeBlockPosArgument.get(context, "pos").resolve(player.blockPosition());
+        addWaypoint(pos, StringArgumentType.getString(context, "name"), type, context.getSource()::sendFeedback);
+    }
+
+    public static void addWaypointHere(String name, String type) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) return;
+        addWaypoint(player.blockPosition(), name == null || name.isBlank() ? "Waypoint" : name, type == null || type.isBlank() ? "banner" : type, ModCommands::feedback);
+    }
+
+    public static void addWaypoint(BlockPos pos, String rawName, String type, Consumer<Component> feedback) {
         WaypointRenderer.WaypointStyle style = switch (type.toLowerCase(Locale.ROOT)) {
             case "banner" -> WaypointRenderer.WaypointStyle.BADGE;
             case "text" -> WaypointRenderer.WaypointStyle.TEXT;
             default -> null;
         };
         if (style == null) {
-            context.getSource().sendFeedback(Component.literal("§cType must be §ebanner §cor §etext§c."));
+            feedback.accept(Component.literal("§cType must be §ebanner §cor §etext§c."));
             return;
         }
 
-        String name = StringArgumentType.getString(context, "name").trim();
+        String name = rawName == null ? "" : rawName.trim();
         if (name.isEmpty()) {
-            context.getSource().sendFeedback(Component.literal("§cWaypoint name can't be empty."));
+            feedback.accept(Component.literal("§cWaypoint name can't be empty."));
             return;
         }
         if (name.equalsIgnoreCase(NEAREST)) {
-            context.getSource().sendFeedback(Component.literal("§c\"" + NEAREST + "\" is reserved, pick another name."));
+            feedback.accept(Component.literal("§c\"" + NEAREST + "\" is reserved, pick another name."));
             return;
         }
 
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) return;
-        BlockPos pos = RelativeBlockPosArgument.get(context, "pos").resolve(player.blockPosition());
         int color = ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.WAYPOINT);
-
         String id = CustomWaypoints.add(new WaypointRenderer.Waypoint(pos, name, color, style, name.charAt(0)));
-        context.getSource().sendFeedback(Component.literal("§aAdded waypoint §e" + name + " §7(" + id + ") §aat "
+        feedback.accept(Component.literal("§aAdded waypoint §e" + name + " §7(" + id + ") §aat "
                 + pos.getX() + " " + pos.getY() + " " + pos.getZ()));
     }
 
     private static void removeWaypoint(CommandContext<FabricClientCommandSource> context) {
         String id = StringArgumentType.getString(context, "id").trim();
-        CustomWaypoints.Entry removed;
-
         if (id.equalsIgnoreCase(NEAREST)) {
-            LocalPlayer player = Minecraft.getInstance().player;
-            if (player == null) return;
-            removed = CustomWaypoints.removeNearest(player.position());
-            if (removed == null) {
-                context.getSource().sendFeedback(Component.literal("§cNo waypoints here to remove."));
-                return;
-            }
-        } else {
-            removed = CustomWaypoints.remove(id);
-            if (removed == null) {
-                context.getSource().sendFeedback(Component.literal("§cNo waypoint with id §e" + id + "§c."));
-                return;
-            }
+            removeNearestWaypoint(context.getSource()::sendFeedback);
+            return;
         }
-
+        CustomWaypoints.Entry removed = CustomWaypoints.remove(id);
+        if (removed == null) {
+            context.getSource().sendFeedback(Component.literal("§cNo waypoint with id §e" + id + "§c."));
+            return;
+        }
         context.getSource().sendFeedback(Component.literal("§aRemoved waypoint §e" + removed.id()));
+    }
+
+    public static void removeNearestWaypoint(Consumer<Component> feedback) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) return;
+        CustomWaypoints.Entry removed = CustomWaypoints.removeNearest(player.position());
+        if (removed == null) {
+            feedback.accept(Component.literal("§cNo waypoints here to remove."));
+            return;
+        }
+        feedback.accept(Component.literal("§aRemoved waypoint §e" + removed.id()));
+    }
+
+    public static void clearWaypoints(Consumer<Component> feedback) {
+        int count = CustomWaypoints.clear();
+        feedback.accept(Component.literal("§aCleared " + count + " waypoint" + (count == 1 ? "" : "s")));
+    }
+
+    public static void feedback(Component message) {
+        Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(message);
     }
 
     private static CompletableFuture<Suggestions> waypointRemoveSuggestions(CommandContext<FabricClientCommandSource> context, SuggestionsBuilder builder) {
@@ -184,21 +211,23 @@ public class ModCommands {
                 }))
                 .then(ClientCommands.argument("floor", StringArgumentType.string())
                         .suggests(suggest(() -> FLOORS))
-                        .executes(context -> {
-                            String floor = StringArgumentType.getString(context, "floor");
-                            if (floor.equals("off")) {
-                                disableAutoRejoin();
-                                return 1;
-                            }
-                            if (!floor.matches("^[mf][1-7]$")) {
-                                ModFunctions.sendSystemMessage("§cInvalid floor! Use m1-m7 or f1-f7, or off to disable", false);
-                                return 0;
-                            }
-                            AutoRejoin.enable(floor.toUpperCase(Locale.ROOT));
-                            ModFunctions.sendSystemMessage("§aAuto-rejoin enabled for " + AutoRejoin.floor(), false);
-                            ModConfig.save();
-                            return 1;
-                        }));
+                        .executes(context -> autoRejoin(StringArgumentType.getString(context, "floor")) ? 1 : 0));
+    }
+
+    public static boolean autoRejoin(String rawFloor) {
+        String floor = rawFloor == null ? "" : rawFloor.trim().toLowerCase(Locale.ROOT);
+        if (floor.equals("off")) {
+            disableAutoRejoin();
+            return true;
+        }
+        if (!floor.matches("^[mf][1-7]$")) {
+            ModFunctions.sendSystemMessage("§cInvalid floor! Use m1-m7 or f1-f7, or off to disable", false);
+            return false;
+        }
+        AutoRejoin.enable(floor.toUpperCase(Locale.ROOT));
+        ModFunctions.sendSystemMessage("§aAuto-rejoin enabled for " + AutoRejoin.floor(), false);
+        ModConfig.save();
+        return true;
     }
 
     private static void disableAutoRejoin() {
@@ -251,10 +280,12 @@ public class ModCommands {
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> slayer() {
         return ClientCommands.literal("slayer")
-                .then(ClientCommands.literal("reset").executes(run(() -> {
-                    SlayerTracker.reset();
-                    ModFunctions.sendSystemMessage("§aSlayer tracker session reset", false);
-                })));
+                .then(ClientCommands.literal("reset").executes(run(ModCommands::resetSlayer)));
+    }
+
+    public static void resetSlayer() {
+        SlayerTracker.reset();
+        ModFunctions.sendSystemMessage("§aSlayer tracker session reset", false);
     }
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> glowingPlayers() {
@@ -263,11 +294,7 @@ public class ModCommands {
                 .executes(run(context -> GlowingPlayers.add(StringArgumentType.getString(context, "username"), 0xFFAA00, false, null)))
                 .then(ClientCommands.argument("color", StringArgumentType.string())
                         .suggests(suggest(() -> GlowingPlayers.MINECRAFT_COLORS.keySet()))
-                        .executes(run(context -> {
-                            String colorName = StringArgumentType.getString(context, "color").toUpperCase(Locale.ROOT);
-                            int color = GlowingPlayers.MINECRAFT_COLORS.getOrDefault(colorName, 0xFFAA00);
-                            GlowingPlayers.add(StringArgumentType.getString(context, "username"), color, false, null);
-                        })));
+                        .executes(run(context -> addGlowingPlayer(StringArgumentType.getString(context, "username"), StringArgumentType.getString(context, "color")))));
 
         return ClientCommands.literal("glowingplayers")
                 .then(ClientCommands.literal("add").then(addUsername))
@@ -275,15 +302,22 @@ public class ModCommands {
                         .then(ClientCommands.argument("username", StringArgumentType.string())
                                 .suggests(suggest(() -> ModConfig.INSTANCE.getGlowingPlayers().stream().map(player -> player.username).toList()))
                                 .executes(run(context -> GlowingPlayers.remove(StringArgumentType.getString(context, "username"), false)))))
-                .then(ClientCommands.literal("clear").executes(run(() -> {
-                    GlowingPlayers.clearAll();
-                    ModFunctions.sendSystemMessage("§aCleared all glowing players.", false);
-                })))
+                .then(ClientCommands.literal("clear").executes(run(ModCommands::clearGlowingPlayers)))
                 .then(ClientCommands.literal("list").executes(run(ModCommands::listGlowingPlayers)))
                 .then(ClientCommands.literal("gui").executes(run(() -> ScreenOpener.openNextTick(GlowingPlayersGui::createConfigScreen))));
     }
 
-    private static void listGlowingPlayers() {
+    public static void addGlowingPlayer(String username, String colorName) {
+        String color = colorName == null ? "" : colorName.trim().toUpperCase(Locale.ROOT);
+        GlowingPlayers.add(username.trim(), GlowingPlayers.MINECRAFT_COLORS.getOrDefault(color, 0xFFAA00), false, null);
+    }
+
+    public static void clearGlowingPlayers() {
+        GlowingPlayers.clearAll();
+        ModFunctions.sendSystemMessage("§aCleared all glowing players.", false);
+    }
+
+    public static void listGlowingPlayers() {
         List<GlowingPlayers.GlowingPlayer> players = ModConfig.INSTANCE.getGlowingPlayers();
         if (players.isEmpty()) {
             ModFunctions.sendSystemMessage("§cYou didn't add any glowing players!", false);
@@ -366,14 +400,9 @@ public class ModCommands {
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> recipes() {
         return ClientCommands.literal("recipes")
-                .then(ClientCommands.literal("clear").executes(run(context -> {
-                    int count = RecipeHud.clear();
-                    context.getSource().sendFeedback(Component.literal("§aUnpinned " + count + " recipe" + (count == 1 ? "" : "s")));
-                })))
+                .then(ClientCommands.literal("clear").executes(run(context -> clearRecipes(context.getSource()::sendFeedback))))
                 .then(ClientCommands.literal("remove")
-                        .executes(run(context -> {
-                            if (!RecipeHud.removeCurrent()) context.getSource().sendFeedback(Component.literal("§cNo pinned recipes"));
-                        }))
+                        .executes(run(context -> removeRecipe(null, context.getSource()::sendFeedback)))
                         .then(ClientCommands.argument("item", StringArgumentType.greedyString())
                                 .suggests((_, builder) -> {
                                     String remaining = builder.getRemaining().toLowerCase(Locale.ROOT);
@@ -382,10 +411,20 @@ public class ModCommands {
                                     }
                                     return builder.buildFuture();
                                 })
-                                .executes(run(context -> {
-                                    String item = StringArgumentType.getString(context, "item");
-                                    if (!RecipeHud.remove(item)) context.getSource().sendFeedback(Component.literal("§cNo pinned recipe named §e" + item));
-                                }))));
+                                .executes(run(context -> removeRecipe(StringArgumentType.getString(context, "item"), context.getSource()::sendFeedback)))));
+    }
+
+    public static void clearRecipes(Consumer<Component> feedback) {
+        int count = RecipeHud.clear();
+        feedback.accept(Component.literal("§aUnpinned " + count + " recipe" + (count == 1 ? "" : "s")));
+    }
+
+    public static void removeRecipe(String item, Consumer<Component> feedback) {
+        if (item == null || item.isBlank()) {
+            if (!RecipeHud.removeCurrent()) feedback.accept(Component.literal("§cNo pinned recipes"));
+            return;
+        }
+        if (!RecipeHud.remove(item.trim())) feedback.accept(Component.literal("§cNo pinned recipe named §e" + item.trim()));
     }
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> skycrypt() {
@@ -393,19 +432,29 @@ public class ModCommands {
                 .executes(run(() -> openSkyCrypt(Minecraft.getInstance().getUser().getName())))
                 .then(ClientCommands.argument("username", StringArgumentType.word())
                         .suggests(suggest(ModCommands::onlinePlayers))
-                        .executes(context -> {
-                            String username = StringArgumentType.getString(context, "username");
-                            if (!username.matches(USERNAME)) {
-                                ModFunctions.sendSystemMessage("§cInvalid username: " + username, false);
-                                return 0;
-                            }
-                            openSkyCrypt(username);
-                            return 1;
-                        }));
+                        .executes(context -> openSkyCryptChecked(StringArgumentType.getString(context, "username")) ? 1 : 0));
+    }
+
+    public static boolean openSkyCryptChecked(String username) {
+        String name = username == null || username.isBlank() ? Minecraft.getInstance().getUser().getName() : username.trim();
+        if (!name.matches(USERNAME)) {
+            ModFunctions.sendSystemMessage("§cInvalid username: " + name, false);
+            return false;
+        }
+        openSkyCrypt(name);
+        return true;
+    }
+
+    public static boolean validUsername(String username) {
+        return username != null && username.trim().matches(USERNAME);
     }
 
     public static void openSkyCrypt(String username) {
         InGameBrowser.openFromCommand(SKYCRYPT_URL + username);
+    }
+
+    public static void openSkyCryptHome() {
+        InGameBrowser.openFromCommand(SKYCRYPT_HOME);
     }
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> npcFinder() {
@@ -415,7 +464,7 @@ public class ModCommands {
                         .executes(run(context -> NpcFinder.handleCommand(StringArgumentType.getString(context, "npc")))));
     }
 
-    private static void showPartyInvites() {
+    public static void showPartyInvites() {
         List<String> invites = PartyInviteNotifications.previousInvites;
         if (invites.isEmpty()) {
             ModFunctions.sendSystemMessage("§cNobody has invited you to their party this session.", false);
