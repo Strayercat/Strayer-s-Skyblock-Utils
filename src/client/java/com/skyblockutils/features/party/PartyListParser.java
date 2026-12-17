@@ -76,7 +76,7 @@ public class PartyListParser extends ChatListScanner {
             }
         }
 
-        PartyInfo.isInParty = !PartyInfo.members.isEmpty();
+        PartyInfo.isInParty = PartyInfo.leader != null || !PartyInfo.members.isEmpty();
         if (!PartyInfo.isInParty) PartyCommands.allInvEnabled = false;
 
         List<String> watched = new ArrayList<>(PartyInfo.members);

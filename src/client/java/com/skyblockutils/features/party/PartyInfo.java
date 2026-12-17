@@ -5,11 +5,19 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class PartyInfo {
     public static boolean isInParty = false;
     public static @Nullable String leader = null;
     public static List<String> members = new ArrayList<>();
+
+    private static final Pattern OUTGOING_INVITE = Pattern.compile("(?:\\[[^]]+] )?(\\w+) invited (?:\\[[^]]+] )?\\w+ to the party! They have \\d+ seconds to accept\\.");
+
+    public static boolean hasParty() {
+        return isInParty || leader != null || !members.isEmpty();
+    }
 
     public static boolean isLeader() {
         return !isInParty || leader == null || !leader.equalsIgnoreCase(Minecraft.getInstance().getUser().getName());
@@ -22,6 +30,17 @@ public class PartyInfo {
         }
 
         if (message.contains(":")) return;
+
+        Matcher invite = OUTGOING_INVITE.matcher(message);
+        if (invite.find()) {
+            String self = Minecraft.getInstance().getUser().getName();
+            if (!hasParty() && invite.group(1).equalsIgnoreCase(self)) {
+                isInParty = true;
+                leader = self;
+                members.clear();
+            }
+            return;
+        }
 
         if (message.contains("has disbanded the party") ||
                 message.contains("You left the party") ||

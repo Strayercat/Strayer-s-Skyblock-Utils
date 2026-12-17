@@ -499,7 +499,7 @@ public class OnScreenNotification {
                         client.getConnection().sendCommand("party invite " + ChatFormatting.stripFormatting(notif.inviter()));
                         toRemove = notif;
                     } else if (notif.isPartyInvite()) {
-                        if (PartyInfo.isInParty) {
+                        if (PartyInfo.hasParty()) {
                             notif.error = true;
                             notif.errorTimestamp = System.currentTimeMillis();
                         } else {
