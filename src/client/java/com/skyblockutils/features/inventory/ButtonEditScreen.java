@@ -179,9 +179,18 @@ public class ButtonEditScreen extends Screen {
 
         this.addRenderableWidget(Button.builder(Component.literal("Location: " + locationName(location) + " ▼"), b -> openLocationMenu(b.getX(), b.getY() + b.getHeight()))
                 .bounds(MARGIN, TOP, 150, 18).build());
+        int topX = MARGIN + 154;
         if (!location.isEmpty() && !usesDefault()) {
-            this.addRenderableWidget(Button.builder(Component.literal("Use Default here"), _ -> toggleOwnSet()).bounds(MARGIN + 154, TOP, 150, 18).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Use Default here"), _ -> toggleOwnSet()).bounds(topX, TOP, 150, 18).build());
+            topX += 154;
         }
+        boolean locDisabled = working.isDisabled(location);
+        this.addRenderableWidget(Button.builder(
+                Component.literal(locDisabled ? "Buttons here: Off" : "Buttons here: On").withStyle(locDisabled ? ChatFormatting.RED : ChatFormatting.GREEN),
+                _ -> {
+                    working.setDisabled(location, !working.isDisabled(location));
+                    this.rebuildWidgets();
+                }).bounds(topX, TOP, 150, 18).build());
 
         pageBar();
 
@@ -423,6 +432,7 @@ public class ButtonEditScreen extends Screen {
             List<PopupMenu.Item> items = new ArrayList<>();
             String group = null;
             for (ButtonAction.Ssu ssu : ButtonAction.Ssu.values()) {
+                if (!ssu.availableIn(location) && ssu != current) continue;
                 if (group != null && !group.equals(ssu.group)) items.add(PopupMenu.Item.separator());
                 group = ssu.group;
                 items.add(PopupMenu.Item.of((ssu == current ? "&a" : "") + ssu.label, () -> {

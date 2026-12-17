@@ -9,6 +9,8 @@ import com.skyblockutils.features.glowingPlayers.GlowingPlayers;
 import com.skyblockutils.features.glowingPlayers.GlowingPlayersGui;
 import com.skyblockutils.features.hud.layout.HudEditScreen;
 import com.skyblockutils.features.cofl.CoflLookup;
+import com.skyblockutils.features.dungeons.AutoRejoin;
+import com.skyblockutils.features.dungeons.DowntimeTracker;
 import com.skyblockutils.features.slayer.CarryTracker;
 import com.skyblockutils.features.wiki.WikiLookup;
 import com.skyblockutils.utils.ScreenOpener;
@@ -94,6 +96,8 @@ public record ButtonAction(Type type, String value) {
         CARRY_STOP("carrystop", "Stop Carry", "Slayer", Param.text("username", "User", "blank = all")),
         SLAYER_RESET("slayerreset", "Reset Slayer Session", "Slayer"),
         AUTO_REJOIN("autorejoin", "Auto Rejoin", "Other", Param.choice("floor", "Floor", () -> ModCommands.FLOORS, "")),
+        AUTO_REJOIN_CURRENT("autorejoincurrent", "Auto Rejoin Current Floor", "Other", "dungeon"),
+        DOWNTIME("downtime", "Manual Downtime", "Other", "dungeon"),
         RECIPES_CLEAR("recipesclear", "Unpin All Recipes", "Other"),
         RECIPES_REMOVE("recipesremove", "Unpin Recipe", "Other", Param.text("item", "Item", "blank = current")),
         PARTY_INVITES("partyinvites", "Party Invites", "Other");
@@ -101,13 +105,27 @@ public record ButtonAction(Type type, String value) {
         public final String id;
         public final String label;
         public final String group;
+        public final String location;
         public final List<Param> params;
 
         Ssu(String id, String label, String group, Param... params) {
+            this(id, label, group, "", params);
+        }
+
+        Ssu(String id, String label, String group, String location) {
+            this(id, label, group, location, new Param[0]);
+        }
+
+        Ssu(String id, String label, String group, String location, Param[] params) {
             this.id = id;
             this.label = label;
             this.group = group;
+            this.location = location;
             this.params = List.of(params);
+        }
+
+        public boolean availableIn(String currentLocation) {
+            return location.isEmpty() || location.equals(currentLocation);
         }
 
         public static Ssu byId(String value) {
@@ -166,6 +184,12 @@ public record ButtonAction(Type type, String value) {
                 }
                 case CARRY_STOP -> CarryTracker.stop(blankToNull(args.get("username")));
                 case SLAYER_RESET -> ModCommands.resetSlayer();
+                case DOWNTIME -> DowntimeTracker.toggleManualDowntime();
+                case AUTO_REJOIN_CURRENT -> {
+                    String floor = AutoRejoin.detectCurrentFloor();
+                    if (floor.isEmpty()) ModFunctions.sendSystemMessage("§cCouldn't detect your current dungeon floor.", false);
+                    else ModCommands.autoRejoin(floor);
+                }
                 case AUTO_REJOIN -> {
                     String floor = args.getOrDefault("floor", "").trim();
                     if (floor.isEmpty()) missing("floor");

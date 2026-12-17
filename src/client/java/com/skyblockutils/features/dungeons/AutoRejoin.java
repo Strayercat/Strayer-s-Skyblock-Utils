@@ -3,9 +3,12 @@ package com.skyblockutils.features.dungeons;
 import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.utils.GuiBlocker;
 import com.skyblockutils.utils.OnScreenNotification;
+import com.skyblockutils.utils.SideBarUtils;
 import net.minecraft.client.Minecraft;
 
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static com.skyblockutils.utils.Scheduler.scheduler;
 
@@ -13,6 +16,7 @@ public class AutoRejoin {
     private static boolean autoRejoinEnabled = false;
     private static String currentFloor = "";
     private static boolean partialParty = false;
+    private static final Pattern CATACOMBS = Pattern.compile("The Catacombs \\(([FM])([1-7])\\)");
 
     public static boolean isEnabled() {
         return autoRejoinEnabled;
@@ -20,6 +24,21 @@ public class AutoRejoin {
 
     public static String floor() {
         return currentFloor;
+    }
+
+    public static String detectCurrentFloor() {
+        String floor = matchFloor(SideBarUtils.location);
+        if (!floor.isEmpty()) return floor;
+        for (String line : SideBarUtils.getSidebarLines()) {
+            floor = matchFloor(line.replaceAll("(?i)§.", ""));
+            if (!floor.isEmpty()) return floor;
+        }
+        return "";
+    }
+
+    private static String matchFloor(String text) {
+        Matcher matcher = CATACOMBS.matcher(text);
+        return matcher.find() ? matcher.group(1) + matcher.group(2) : "";
     }
 
     public static void enable(String floor) {

@@ -20,9 +20,11 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -46,6 +48,7 @@ public final class ButtonLayout {
 
     public ButtonSet defaults = new ButtonSet();
     public Map<String, ButtonSet> locations = new LinkedHashMap<>();
+    public Set<String> disabled = new LinkedHashSet<>();
 
     public static class Page {
         public List<Row> rows = new ArrayList<>();
@@ -251,6 +254,16 @@ public final class ButtonLayout {
     private ButtonLayout() {
     }
 
+    public boolean isDisabled(String location) {
+        return disabled != null && location != null && disabled.contains(location);
+    }
+
+    public void setDisabled(String location, boolean value) {
+        if (location == null) return;
+        if (value) disabled.add(location);
+        else disabled.remove(location);
+    }
+
     public ButtonSet set(String location) {
         if (location == null || location.isEmpty()) return defaults;
         ButtonSet set = locations.get(location);
@@ -354,6 +367,7 @@ public final class ButtonLayout {
         if (defaults == null) defaults = defaultSet();
         defaults.normalize();
         if (locations == null) locations = new LinkedHashMap<>();
+        if (disabled == null) disabled = new LinkedHashSet<>();
         locations.entrySet().removeIf(entry -> entry.getKey() == null || entry.getKey().isEmpty() || entry.getValue() == null);
         locations.values().forEach(ButtonSet::normalize);
         return this;

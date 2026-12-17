@@ -73,7 +73,9 @@ public final class InventoryButtons {
     }
 
     public static boolean active() {
-        return StrayersSkyblockUtilsClient.isInSkyblock && ModConfig.INSTANCE.inventoryButtons;
+        return StrayersSkyblockUtilsClient.isInSkyblock
+                && ModConfig.INSTANCE.inventoryButtons
+                && !ButtonLayout.INSTANCE.isDisabled(HudManager.currentLocation());
     }
 
     public static void resetHead() {

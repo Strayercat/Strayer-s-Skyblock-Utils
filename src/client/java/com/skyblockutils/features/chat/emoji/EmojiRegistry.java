@@ -7,7 +7,9 @@ import com.google.gson.JsonParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.io.IOException;
@@ -45,6 +47,7 @@ public final class EmojiRegistry {
     private static final String DISCORD_PATH = "/assets/skyblockutils/emojis/discord.json";
     private static final Pattern SHORTCODE = Pattern.compile(":([a-z0-9_+\\-]+):");
     private static final Pattern NAME = Pattern.compile("[a-z0-9_+\\-]+");
+    public static final Identifier FONT = Identifier.fromNamespaceAndPath("skyblockutils", "emojis");
     private static final int GLYPH_MIN = 0xE800;
     private static final int GLYPH_MAX = 0xF8FF;
 
@@ -166,8 +169,13 @@ public final class EmojiRegistry {
         return styled.withHoverEvent(new HoverEvent.ShowText(Component.literal(emoji.shortcode())));
     }
 
+    public static Component glyph(Emoji emoji) {
+        return Component.literal(emoji.text()).setStyle(emojiStyle(Style.EMPTY));
+    }
+
     private static Style emojiStyle(Style style) {
-        return style.withColor(0xFFFFFF)
+        return style.withFont(new FontDescription.Resource(FONT))
+                .withColor(0xFFFFFF)
                 .withBold(false)
                 .withItalic(false)
                 .withUnderlined(false)

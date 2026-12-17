@@ -45,6 +45,35 @@ public class DowntimeTracker {
         }
     }
 
+    public static void toggleManualDowntime() {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null) return;
+        if (!ModFunctions.isInDungeons(mc)) {
+            ModFunctions.sendSystemMessage("§cYou can only request downtime in dungeons.", false);
+            return;
+        }
+        if (downtimeRequested) {
+            resetDowntimeTracker();
+            OnScreenNotification.builder()
+                    .title("Downtime Cancelled")
+                    .subtitle("Manual downtime cancelled")
+                    .tickTime(80)
+                    .withSound(true)
+                    .send();
+            return;
+        }
+        downtimeRequested = true;
+        requesterUsername = mc.getUser().getName();
+        reason = "Reason: manual";
+        OnScreenNotification.builder()
+                .title("Downtime Requested")
+                .subtitle("Downtime requested by " + requesterUsername + "\n" + reason)
+                .tickTime(100)
+                .withSound(true)
+                .send();
+    }
+
     public static void resetDowntimeTracker() {
         downtimeRequested = false;
         requesterUsername = "";

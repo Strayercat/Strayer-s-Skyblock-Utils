@@ -237,7 +237,7 @@ public class EmojiPicker {
                     graphics.pose().pushMatrix();
                     graphics.pose().translate(cellX + 1, y + 1);
                     graphics.pose().scale(EMOJI_SCALE, EMOJI_SCALE);
-                    graphics.text(font, emoji.text(), 0, 0, 0xFFFFFFFF, false);
+                    graphics.text(font, EmojiRegistry.glyph(emoji), 0, 0, 0xFFFFFFFF, false);
                     graphics.pose().popMatrix();
                 }
             }
