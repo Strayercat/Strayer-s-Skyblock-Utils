@@ -119,7 +119,7 @@ public class ClothConfigHandler {
 
         SubCategoryBuilder textures = eb.startSubCategory(Component.literal("Textures"));
         textures.add(eb.startBooleanToggle(Component.literal("Obvious Gemstones"), ModConfig.INSTANCE.obviousGemstones)
-                .setDefaultValue(true).setTooltip(Component.literal("Replaces gemstone glass and panes with clearer gem textures. Opal on Crimson Isle, Crystal Hollows gems in the Hollows, tunnel gems in the Glacite Tunnels and every gem in mineshafts"))
+                .setDefaultValue(true).setTooltip(Component.literal("Replaces gemstone glass and panes with clearer gem textures. Opal on Crimson Isle, Crystal Hollows gems in the Hollows, tunnel gems in the Glacite Tunnels and Great Glacite Lake and every gem in mineshafts"))
                 .setSaveConsumer(v -> ModConfig.INSTANCE.obviousGemstones = v).build());
         textures.add(eb.startBooleanToggle(Component.literal("Custom Breaking Animation"), ModConfig.INSTANCE.customBreakingAnimation)
                 .setDefaultValue(true).setTooltip(Component.literal("Replaces the block breaking crack textures"))
@@ -179,12 +179,16 @@ public class ClothConfigHandler {
                 .setTooltip(Component.literal("Mining-related features"));
 
         mining.add(eb.startBooleanToggle(Component.literal("Display Glacite Tunnels Waypoints"), ModConfig.INSTANCE.displayGlaciteWaypoints)
-                .setDefaultValue(true).setTooltip(Component.literal("Display umber and tungsten vein waypoints while in the glacite tunnels"))
+                .setDefaultValue(true).setTooltip(Component.literal("Display umber and tungsten vein waypoints while in the Glacite Tunnels and Great Glacite Lake"))
                 .setSaveConsumer(v -> ModConfig.INSTANCE.displayGlaciteWaypoints = v).build());
 
         mining.add(eb.startEnumSelector(Component.literal("Waypoint Type"), ModConfig.GlaciteWaypoints.class, ModConfig.INSTANCE.glaciteWaypoints)
                 .setDefaultValue(ModConfig.GlaciteWaypoints.BOTH).setTooltip(Component.literal("Which waypoints to display: Umber, Tungsten, or Both"))
                 .setSaveConsumer(v -> ModConfig.INSTANCE.glaciteWaypoints = v).build());
+
+        mining.add(eb.startBooleanToggle(Component.literal("Only With Active Commission"), ModConfig.INSTANCE.glaciteWaypointsCommissionOnly)
+                .setDefaultValue(false).setTooltip(Component.literal("Only show umber or tungsten waypoints while you have an unfinished umber or tungsten commission.\nRequires the Commissions widget to be enabled in /tablist"))
+                .setSaveConsumer(v -> ModConfig.INSTANCE.glaciteWaypointsCommissionOnly = v).build());
 
         mining.add(eb.startBooleanToggle(Component.literal("Powder Chest Notifications"), ModConfig.INSTANCE.powderChestNotification)
                 .setDefaultValue(true).setTooltip(Component.literal("Whether or not to replace powder chest reward messages with a notification"))

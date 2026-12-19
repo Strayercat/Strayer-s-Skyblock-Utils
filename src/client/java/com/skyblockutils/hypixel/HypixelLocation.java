@@ -1,6 +1,7 @@
 package com.skyblockutils.hypixel;
 
 import com.skyblockutils.ModFunctions;
+import com.skyblockutils.utils.SideBarUtils;
 import net.hypixel.data.type.GameType;
 import net.hypixel.modapi.HypixelModAPI;
 import net.hypixel.modapi.packet.impl.clientbound.event.ClientboundLocationPacket;
@@ -8,7 +9,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Set;
+
 public final class HypixelLocation {
+    private static final Set<String> GLACITE_AREAS = Set.of("Glacite Tunnels", "Great Glacite Lake", "Dwarven Base Camp");
+
     private static @Nullable ClientboundLocationPacket current;
     private static @Nullable ClientLevel packetLevel;
 
@@ -52,6 +57,10 @@ public final class HypixelLocation {
 
     public static boolean isInMineshaft() {
         return isSkyBlock() && mode().equals("mineshaft");
+    }
+
+    public static boolean isInGlaciteTunnels() {
+        return isSkyBlock() && GLACITE_AREAS.contains(SideBarUtils.location);
     }
 
     public static boolean isOnPrivateIsland() {

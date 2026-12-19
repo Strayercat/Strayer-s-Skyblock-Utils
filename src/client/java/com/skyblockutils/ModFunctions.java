@@ -1,5 +1,6 @@
 package com.skyblockutils;
 
+import com.skyblockutils.features.mining.CommissionTab;
 import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.features.*;
 import com.skyblockutils.features.chat.SeparatedChat;
@@ -83,6 +84,7 @@ public class ModFunctions {
     public static void serverChangeDataReset() {
         CorlTimer.resetCorlTimer();
         PuffTracker.reset();
+        CommissionTab.reset();
     }
 
     public static void calculatePing(Minecraft client, ClientPacketListener listener) {

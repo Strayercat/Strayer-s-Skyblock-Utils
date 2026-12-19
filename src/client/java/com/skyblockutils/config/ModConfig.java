@@ -94,6 +94,7 @@ public class ModConfig {
     // Mining
     public boolean displayGlaciteWaypoints = true;
     public GlaciteWaypoints glaciteWaypoints = GlaciteWaypoints.BOTH;
+    public boolean glaciteWaypointsCommissionOnly = false;
     public boolean powderChestNotification = true;
     public int powderChestNotificationTime = 60;
 

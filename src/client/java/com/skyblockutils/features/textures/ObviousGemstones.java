@@ -4,7 +4,6 @@ import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.hypixel.HypixelLocation;
 import com.skyblockutils.mixin.client.ModelManagerAccessor;
 import com.skyblockutils.utils.SSU;
-import com.skyblockutils.utils.SideBarUtils;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelModifier;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
@@ -126,7 +125,7 @@ public final class ObviousGemstones {
         return switch (HypixelLocation.map()) {
             case "Crystal Hollows" -> CRYSTAL_HOLLOWS;
             case "Crimson Isle" -> CRIMSON_ISLE;
-            case "Dwarven Mines" -> SideBarUtils.location.equals("Glacite Tunnels") ? TUNNELS : NONE;
+            case "Dwarven Mines" -> HypixelLocation.isInGlaciteTunnels() ? TUNNELS : NONE;
             default -> NONE;
         };
     }

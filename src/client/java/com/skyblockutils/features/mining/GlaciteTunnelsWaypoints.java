@@ -1,7 +1,7 @@
 package com.skyblockutils.features.mining;
 
 import com.skyblockutils.config.ModConfig;
-import com.skyblockutils.utils.SideBarUtils;
+import com.skyblockutils.hypixel.HypixelLocation;
 import com.skyblockutils.utils.WaypointRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.core.BlockPos;
@@ -81,8 +81,11 @@ public class GlaciteTunnelsWaypoints {
     public static void onWorldRender(LevelRenderContext context) {
         if (!ModConfig.INSTANCE.displayGlaciteWaypoints) return;
 
-        String loc = SideBarUtils.location;
-        if (!loc.equals("Glacite Tunnels") && !loc.equals("Dwarven Base Camp")) return;
+        if (!HypixelLocation.isInGlaciteTunnels()) return;
+
+        boolean commissionsOnly = ModConfig.INSTANCE.glaciteWaypointsCommissionOnly;
+        boolean showUmber = !commissionsOnly || CommissionTab.hasActive("Umber");
+        boolean showTungsten = !commissionsOnly || CommissionTab.hasActive("Tungsten");
 
         List<WaypointRenderer.Waypoint> filtered = GLACITE_WAYPOINTS.stream()
                 .filter(w -> switch (ModConfig.INSTANCE.glaciteWaypoints) {
@@ -90,6 +93,7 @@ public class GlaciteTunnelsWaypoints {
                     case TUNGSTEN -> w.label().equals("Tungsten");
                     default       -> true;
                 })
+                .filter(w -> w.label().equals("Umber") ? showUmber : showTungsten)
                 .toList();
 
         for (WaypointRenderer.Waypoint waypoint: filtered) {
