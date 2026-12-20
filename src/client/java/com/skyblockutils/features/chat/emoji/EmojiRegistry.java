@@ -170,7 +170,11 @@ public final class EmojiRegistry {
     }
 
     public static Component glyph(Emoji emoji) {
-        return Component.literal(emoji.text()).setStyle(emojiStyle(Style.EMPTY));
+        return glyph(emoji.text());
+    }
+
+    public static Component glyph(String text) {
+        return Component.literal(text).setStyle(emojiStyle(Style.EMPTY));
     }
 
     private static Style emojiStyle(Style style) {

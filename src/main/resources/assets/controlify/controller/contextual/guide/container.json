@@ -1,0 +1,47 @@
+{
+  "rules": [
+    {
+      "for": "skyblockutils:item_wiki",
+      "where": "right",
+      "if": "skyblockutils:wiki_target",
+      "then": {
+        "translate": "skyblockutils.guide.wiki"
+      }
+    },
+    {
+      "for": "skyblockutils:item_pin_recipe",
+      "where": "right",
+      "if": "skyblockutils:recipe_target",
+      "then": {
+        "translate": "skyblockutils.guide.pin_recipe"
+      }
+    },
+    {
+      "for": "skyblockutils:item_cofl",
+      "where": "right",
+      "if": {
+        "all_of": [
+          "skyblockutils:cofl_target",
+          "controlify:verbosity_reduced"
+        ]
+      },
+      "then": {
+        "translate": "skyblockutils.guide.cofl"
+      }
+    },
+    {
+      "for": "skyblockutils:item_copy_icon",
+      "where": "right",
+      "if": {
+        "all_of": [
+          "skyblockutils:in_skyblock",
+          "controlify:hovering_item",
+          "controlify:verbosity_full"
+        ]
+      },
+      "then": {
+        "translate": "skyblockutils.guide.copy_icon"
+      }
+    }
+  ]
+}

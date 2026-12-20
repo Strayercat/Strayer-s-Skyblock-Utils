@@ -1,5 +1,6 @@
 package com.skyblockutils.features.hud;
 
+import com.skyblockutils.compat.controller.ControllerSupport;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
@@ -207,14 +208,15 @@ public final class RecipeHud {
     public static void register() {
         ItemTooltipCallback.EVENT.register((stack, _, _, lines) -> {
             if (!ModConfig.INSTANCE.recipeHud || !StrayersSkyblockUtilsClient.isInSkyblock) return;
-            if (ModKeyBindings.RECIPE_KEY.isUnbound() || !isPinTarget(stack)) return;
+            if (ControllerSupport.hintUnavailable(ModKeyBindings.RECIPE_KEY) || !isPinTarget(stack)) return;
             int main = ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.MAIN);
-            Component key = ModKeyBindings.RECIPE_KEY.getTranslatedKeyMessage().copy().withStyle(ChatFormatting.YELLOW);
+            Component key = ControllerSupport.keyHint(ModKeyBindings.RECIPE_KEY, ControllerSupport.Glyph.PIN_RECIPE);
             boolean pinned = isPinned(TextUtils.clean(resultOf(stack).getHoverName()));
             lines.add(Component.literal("[SSU] ").withColor(main)
                     .append(Component.literal("Press ").withStyle(ChatFormatting.GRAY))
                     .append(key)
                     .append(Component.literal(pinned ? " to unpin this recipe" : " to pin this recipe").withStyle(ChatFormatting.GRAY)));
+            if (ControllerSupport.active()) return;
             lines.add(Component.literal("[SSU] ").withColor(main)
                     .append(Component.literal("Hold ").withStyle(ChatFormatting.GRAY))
                     .append(key.copy())
@@ -228,7 +230,7 @@ public final class RecipeHud {
         });
     }
 
-    private static boolean isPinTarget(ItemStack stack) {
+    public static boolean isPinTarget(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         if (!(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> screen)) return false;
         Map<Integer, ItemStack> top = topSlots(screen);

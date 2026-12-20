@@ -21,6 +21,7 @@
     "LocalPlayerMixin",
     "MCEFBrowserImplMixin",
     "ModelManagerAccessor",
+    "MouseHandlerInvoker",
     "MouseMixin",
     "NameTagFeatureRendererMixin",
     "RenderTypeFeatureRendererInvoker",

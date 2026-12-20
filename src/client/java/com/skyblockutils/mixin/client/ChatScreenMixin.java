@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.skyblockutils.features.NpcFinder;
 import com.skyblockutils.features.chat.SsuChatStyle;
+import com.skyblockutils.compat.controller.ControllerSupport;
 import com.skyblockutils.features.chat.emoji.EmojiPicker;
 import com.skyblockutils.features.chat.emoji.EmojiRegistry;
 import com.skyblockutils.utils.RoundedRect;
@@ -44,21 +45,27 @@ public abstract class ChatScreenMixin extends Screen {
     @Unique
     private boolean ssu$replacing = false;
 
+    @Unique
+    private boolean ssu$pickerShown = true;
+
     protected ChatScreenMixin(Component title) {
         super(title);
     }
 
     @Inject(method = "init", at = @At("TAIL"), require = 1)
     private void ssu$shiftInput(CallbackInfo ci) {
-        this.input.setX(this.input.getX() + EmojiPicker.INPUT_OFFSET);
-        this.input.setWidth(this.input.getWidth() - EmojiPicker.INPUT_OFFSET);
+        ssu$pickerShown = !ControllerSupport.active();
+        if (ssu$pickerShown) {
+            this.input.setX(this.input.getX() + EmojiPicker.INPUT_OFFSET);
+            this.input.setWidth(this.input.getWidth() - EmojiPicker.INPUT_OFFSET);
+        }
         if (SsuChatStyle.inputEnabled()) {
             this.input.setX(this.input.getX() + SsuChatStyle.INPUT_PADDING);
             this.input.setY(this.height - SsuChatStyle.INPUT_TEXT_FROM_BOTTOM);
             this.input.setWidth(this.width - SsuChatStyle.INPUT_RIGHT_INSET - this.input.getX());
         }
         this.input.addFormatter((text, _) -> EmojiRegistry.formatInput(text));
-        EmojiPicker.bind(ssu$emojiPicker, this.input);
+        if (ssu$pickerShown) EmojiPicker.bind(ssu$emojiPicker, this.input);
         ssu$limitLength();
     }
 
@@ -112,11 +119,18 @@ public abstract class ChatScreenMixin extends Screen {
             original.call(graphics, x0, y0, x1, y1, col);
             return;
         }
-        RoundedRect.panel(graphics, x0, y0 - SsuChatStyle.INPUT_EXTRA_HEIGHT, x1, y1, SsuChatStyle.INPUT_RADIUS, col, SsuChatStyle.accent());
+        int top = this.input.getY();
+        int bottom = top + this.input.getHeight();
+        RoundedRect.panel(graphics, x0, top - SsuChatStyle.INPUT_EXTRA_HEIGHT, x1, bottom, SsuChatStyle.INPUT_RADIUS, col, SsuChatStyle.accent());
     }
 
     @WrapMethod(method = "extractRenderState")
     private void ssu$hideMouseBehindPicker(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, Operation<Void> original) {
+        if (!ssu$pickerShown) {
+            EmojiPicker.suppressHover = false;
+            original.call(graphics, mouseX, mouseY, a);
+            return;
+        }
         boolean blocked = ssu$emojiPicker.blocksMouse(mouseX, mouseY, this.height);
         EmojiPicker.suppressHover = blocked;
         original.call(graphics, blocked ? -10_000 : mouseX, blocked ? -10_000 : mouseY, a);
@@ -126,7 +140,7 @@ public abstract class ChatScreenMixin extends Screen {
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, require = 1)
     private void ssu$emojiClick(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        if (event.button() != 0) return;
+        if (event.button() != 0 || !ssu$pickerShown) return;
         if (ssu$emojiPicker.mouseClicked(event.x(), event.y(), this.height, this::ssu$insertEmoji)) {
             cir.setReturnValue(true);
         }
@@ -135,7 +149,7 @@ public abstract class ChatScreenMixin extends Screen {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, require = 1)
     private void ssu$rightClickNpcWarp(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         if (event.button() != 1) return;
-        if (ssu$emojiPicker.blocksMouse((int) event.x(), (int) event.y(), this.height)) return;
+        if (ssu$pickerShown && ssu$emojiPicker.blocksMouse((int) event.x(), (int) event.y(), this.height)) return;
 
         ActiveTextCollector.ClickableStyleFinder finder = new ActiveTextCollector.ClickableStyleFinder(this.font, (int) event.x(), (int) event.y());
         this.minecraft.gui.hud.getChat().captureClickableText(finder, this.minecraft.getWindow().getGuiScaledHeight(), this.minecraft.gui.hud.getGuiTicks(), this.displayMode);
@@ -151,14 +165,14 @@ public abstract class ChatScreenMixin extends Screen {
 
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true, require = 1)
     private void ssu$emojiScroll(double x, double y, double scrollX, double scrollY, CallbackInfoReturnable<Boolean> cir) {
-        if (ssu$emojiPicker.mouseScrolled(x, y, scrollY, this.height)) {
+        if (ssu$pickerShown && ssu$emojiPicker.mouseScrolled(x, y, scrollY, this.height)) {
             cir.setReturnValue(true);
         }
     }
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true, require = 1)
     private void ssu$emojiPickerKeys(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        if (ssu$emojiPicker.keyPressed(event.key(), event.hasControlDownWithQuirk(), this::ssu$insertEmoji)) {
+        if (ssu$pickerShown && ssu$emojiPicker.keyPressed(event.key(), event.hasControlDownWithQuirk(), this::ssu$insertEmoji)) {
             cir.setReturnValue(true);
         }
     }

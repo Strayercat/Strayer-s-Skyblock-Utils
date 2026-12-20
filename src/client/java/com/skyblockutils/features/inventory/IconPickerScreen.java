@@ -1,11 +1,14 @@
 package com.skyblockutils.features.inventory;
 
 import com.skyblockutils.ModKeyBindings;
+import com.skyblockutils.compat.controller.ControllerScreen;
+import com.skyblockutils.compat.controller.ControllerSupport;
 import com.skyblockutils.features.chat.emoji.EmojiRegistry;
 import com.skyblockutils.utils.FuzzySearch;
 import com.skyblockutils.utils.SSU;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -27,7 +30,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-public class IconPickerScreen extends Screen {
+public class IconPickerScreen extends Screen implements ControllerScreen {
     private static final int CELL = 18;
     private static final int TABS_Y = 22;
     private static final int SEARCH_Y = 44;
@@ -152,6 +155,7 @@ public class IconPickerScreen extends Screen {
     }
 
     private Component keyName() {
+        if (ControllerSupport.active()) return ControllerSupport.glyph(ControllerSupport.Glyph.COPY_ICON);
         return ModKeyBindings.COPY_ICON_KEY.isUnbound()
                 ? Component.literal("[unbound, set it in Controls]").withStyle(ChatFormatting.RED)
                 : ModKeyBindings.COPY_ICON_KEY.getTranslatedKeyMessage().copy().withStyle(ChatFormatting.YELLOW);
@@ -247,7 +251,7 @@ public class IconPickerScreen extends Screen {
 
     private static Entry emoji(EmojiRegistry.Emoji emoji, boolean custom) {
         List<Component> tooltip = new ArrayList<>();
-        tooltip.add(Component.literal(emoji.text() + " " + emoji.shortcode()));
+        tooltip.add(Component.empty().append(EmojiRegistry.glyph(emoji)).append(" " + emoji.shortcode()));
         if (custom) tooltip.add(Component.literal("SSU exclusive").withStyle(ChatFormatting.DARK_GRAY));
         return new Entry("emoji:" + emoji.name(), null, null, emoji.text(), tooltip, emoji.names());
     }
@@ -393,8 +397,41 @@ public class IconPickerScreen extends Screen {
             return true;
         }
         if (scrollY == 0) return false;
-        scroll = Math.clamp(scroll - (int) Math.signum(scrollY) * (this.minecraft.hasShiftDown() ? 5 : 1), 0, maxScroll());
+        int step = (int) Math.signum(scrollY) * (ControllerSupport.shiftDown() ? 5 : 1);
+        scroll = Mth.clamp(scroll - step, 0, maxScroll());
         return true;
+    }
+
+    @Override
+    public boolean controllerScroll(double x, double y, double amount) {
+        if (menu == null) return false;
+        menu.scrollBy(amount * PopupMenu.ROW);
+        return true;
+    }
+
+    @Override
+    public boolean controllerBack(double x, double y) {
+        if (menu != null) menu = null;
+        else onClose();
+        return true;
+    }
+
+    @Override
+    public void controllerSnapPoints(SnapSink sink) {
+        if (menu != null) {
+            menu.snapPoints(sink);
+            return;
+        }
+        int left = gridLeft();
+        int columns = columns();
+        for (int i = 0; i < recent.size(); i++) sink.accept(left + i * CELL + CELL / 2, RECENT_Y + CELL / 2, CELL / 2);
+        int top = gridTop();
+        for (int row = 0; row < visibleRows(); row++) {
+            for (int column = 0; column < columns; column++) {
+                if ((row + scroll) * columns + column >= filtered.size()) return;
+                sink.accept(left + column * CELL + CELL / 2, top + row * CELL + CELL / 2, CELL / 2);
+            }
+        }
     }
 
     @Override

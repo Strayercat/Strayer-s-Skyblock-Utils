@@ -1,5 +1,6 @@
 package com.skyblockutils.features.voice;
 
+import com.skyblockutils.compat.controller.ControllerSupport;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.skyblockutils.ModFunctions;
@@ -250,7 +251,9 @@ public final class VoiceChat {
     }
 
     private static void handleKeys() {
+        boolean wasDown = pttDown;
         pttDown = ModKeyBindings.VOICE_PTT_KEY.isDown();
+        if (pttDown && !wasDown) ControllerSupport.rumble(ControllerSupport.Rumble.PUSH_TO_TALK);
 
         while (ModKeyBindings.VOICE_MUTE_KEY.consumeClick()) {
             ModConfig.INSTANCE.voiceMuted = !ModConfig.INSTANCE.voiceMuted;

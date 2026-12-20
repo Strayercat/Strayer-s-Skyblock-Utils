@@ -17,7 +17,10 @@ public final class SeparatedChatHud {
             () -> {
                 float scale = ChatLayout.chatScale();
                 return new HudLayoutEntry(HudLayoutEntry.Anchor.END, HudLayoutEntry.Anchor.START, 0, 0, scale > 0 ? scale : 1f);
-            });
+            }).withHistoryLength(() -> ModConfig.INSTANCE.systemMessageHistory, value -> {
+                ModConfig.INSTANCE.systemMessageHistory = value;
+                ModConfig.save();
+            }, 10, 20000);
     public static final HudElement ELEMENT = HUD.element;
 
     private SeparatedChatHud() {

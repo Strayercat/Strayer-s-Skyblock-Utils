@@ -22,6 +22,9 @@
     ],
     "modmenu": [
       "com.skyblockutils.config.ModMenuIntegration"
+    ],
+    "controlify": [
+      "com.skyblockutils.compat.controlify.SsuControlify"
     ]
   },
   "mixins": [
@@ -38,7 +41,11 @@
     "fabric-api": "*",
     "cloth-config2": ">=26.2.155"
   },
+  "breaks": {
+    "controlify": "<4.0.0-"
+  },
   "suggests": {
+    "controlify": "*",
     "mcef-modern": "*",
     "showthelyrics": "*"
   },

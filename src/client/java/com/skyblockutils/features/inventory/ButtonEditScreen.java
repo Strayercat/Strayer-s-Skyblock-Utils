@@ -1,5 +1,9 @@
 package com.skyblockutils.features.inventory;
 
+import com.skyblockutils.compat.controller.ControllerText;
+import com.skyblockutils.compat.controller.ControllerScreen;
+import com.skyblockutils.compat.controller.ControllerSupport;
+import com.skyblockutils.compat.controller.ControllerSupport.Glyph;
 import com.skyblockutils.features.hud.layout.HudLocations;
 import com.skyblockutils.features.hud.layout.HudManager;
 import com.skyblockutils.utils.ClipboardUtils;
@@ -23,7 +27,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-public class ButtonEditScreen extends Screen {
+public class ButtonEditScreen extends Screen implements ControllerScreen {
     private static final int MARGIN = 10;
     private static final int TOP = 22;
     private static final int PREVIEW_TOP = 48;
@@ -104,6 +108,8 @@ public class ButtonEditScreen extends Screen {
     private double pressX;
     private double pressY;
     private boolean dragging;
+
+    private double scrollCarry;
 
     private float scale;
     private int previewX;
@@ -688,7 +694,9 @@ public class ButtonEditScreen extends Screen {
             lines.add(Component.literal(code.insert()).withStyle(ChatFormatting.GRAY));
             if (code.insert().startsWith("&{"))
                 lines.add(Component.literal("Follows your SSU color style").withStyle(ChatFormatting.DARK_GRAY));
-            lines.add(Component.literal("Click to insert").withStyle(ChatFormatting.DARK_GRAY));
+            lines.add((ControllerSupport.active()
+                    ? ControllerSupport.line("Press ", Glyph.CLICK, " to insert")
+                    : Component.literal("Click to insert")).withStyle(ChatFormatting.DARK_GRAY));
             graphics.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
         }
     }
@@ -824,10 +832,8 @@ public class ButtonEditScreen extends Screen {
         }
 
         int hintY = fieldsEndY + 2 - scroll;
-        for (String hint : new String[]{
-                "Drag to move or swap · Right click for more",
-                rowSelected() ? "Drag a row name onto another to swap rows" : "Leave a card's action empty to skip it"}) {
-            if (inView(hintY, 10)) graphics.text(this.font, Component.literal(hint), fieldsX, hintY, 0xFF777777, false);
+        for (Component hint : hints()) {
+            if (inView(hintY, 10)) ControllerText.draw(graphics, this.font, hint, fieldsX, hintY, 0xFF777777, false);
             hintY += 10;
         }
 
@@ -841,6 +847,17 @@ public class ButtonEditScreen extends Screen {
             graphics.fill(barX, top, barX + 3, top + trackH, 0x40FFFFFF);
             graphics.fill(barX, thumbY, barX + 3, thumbY + thumbH, 0xC0FFFFFF);
         }
+    }
+
+    private List<Component> hints() {
+        Component first;
+        if (ControllerSupport.active()) {
+            first = ControllerSupport.line("Hold ", Glyph.CLICK, " to move or swap · ", Glyph.RIGHT_CLICK, " for more · ", Glyph.SCROLL, " to scroll");
+        } else {
+            first = Component.literal("Drag to move or swap · Right click for more");
+        }
+        Component second = Component.literal(rowSelected() ? "Drag a row name onto another to swap rows" : "Leave a card's action empty to skip it");
+        return List.of(first, second);
     }
 
     private void openContextMenu(InventoryButtons.Hit hit, int mouseX, int mouseY) {
@@ -990,6 +1007,66 @@ public class ButtonEditScreen extends Screen {
             return true;
         }
         return super.mouseScrolled(x, y, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean controllerScroll(double x, double y, double amount) {
+        if (menu != null) {
+            menu.scrollBy(amount * PopupMenu.ROW);
+            return true;
+        }
+        if (x >= fieldsX && y >= viewTop() && y < viewBottom() && maxScroll() > 0) {
+            scrollCarry += amount * rowH;
+            int steps = (int) scrollCarry;
+            if (steps != 0) {
+                scrollCarry -= steps;
+                scroll -= steps;
+                applyScroll();
+            }
+            return true;
+        }
+        scrollCarry = 0;
+        return false;
+    }
+
+    @Override
+    public boolean controllerBack(double x, double y) {
+        if (menu == null) return false;
+        menu = null;
+        return true;
+    }
+
+    @Override
+    public void controllerSnapPoints(SnapSink sink) {
+        if (menu != null) {
+            menu.snapPoints(sink);
+            return;
+        }
+        int pages = set().pageCount();
+        for (int row = 0; row < ButtonLayout.ROWS; row++) {
+            sink.accept(previewX + Math.round(InventoryButtons.GRID_W * scale / 3f), PREVIEW_TOP + Math.round((InventoryButtons.rowY(row) + InventoryButtons.LABEL_H / 2f) * scale), Math.round(4 * scale));
+            for (int column = 0; column < ButtonLayout.COLUMNS; column++) {
+                int x = previewX + Math.round((InventoryButtons.buttonX(column) + InventoryButtons.BUTTON_W / 2f) * scale);
+                int y = PREVIEW_TOP + Math.round((InventoryButtons.buttonY(row) + InventoryButtons.BUTTON_H / 2f) * scale);
+                sink.accept(x, y, Math.round(9 * scale));
+            }
+        }
+        if (pages > 1) {
+            for (int direction : new int[]{-1, 1}) {
+                sink.accept(previewX + Math.round((InventoryButtons.arrowX(direction) + 3.5f) * scale), PREVIEW_TOP + Math.round(3 * scale), Math.round(4 * scale));
+            }
+        }
+        if (usesDefault()) return;
+        for (int row = 0; row < CHART_ROWS; row++) {
+            int count = switch (row) {
+                case 0, 1 -> CHART_COLUMNS;
+                case 2 -> FORMATS.size();
+                default -> ssuCodes().size();
+            };
+            for (int column = 0; column < Math.min(count, CHART_COLUMNS); column++) {
+                sink.accept(chartX + column * (CELL_W + CELL_GAP) + CELL_W / 2, chartY + 10 + row * (CELL_H + CELL_GAP) + CELL_H / 2, CELL_H / 2);
+            }
+        }
     }
 
     @Override

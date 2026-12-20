@@ -65,6 +65,10 @@ dependencies {
     }
 
     compileOnly "net.hypixel:mod-api:${project.hypixel_mod_api_version}"
+    compileOnly("dev.isxander:controlify:${project.controlify_version}") {
+        capabilities { requireCapability("dev.isxander:controlify-fabric") }
+        transitive = false
+    }
     include(implementation("maven.modrinth:mcef-modern:0.3.3+mc26.2.jcef146.0.10"))
     compileOnly "me.friwi:jcef-api:jcef-d3de827+cef-146.0.10+g8219561+chromium-146.0.7680.179"
     include(implementation("maven.modrinth:hypixel-mod-api:${project.hypixel_mod_api_fabric_version}"))

@@ -98,6 +98,12 @@ public class ModKeyBindings {
             GLFW.GLFW_KEY_UNKNOWN,
             SSU_CATEGORY);
 
+    public static final KeyMapping NOTIFICATIONS_KEY = new KeyMapping(
+            "key.ssu.notifications",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_UNKNOWN,
+            SSU_CATEGORY);
+
     public static void init() {
         KeyMappingHelper.registerKeyMapping(CORLEONE_TIMER_KEY);
         KeyMappingHelper.registerKeyMapping(HUD_KEY);
@@ -114,5 +120,6 @@ public class ModKeyBindings {
         KeyMappingHelper.registerKeyMapping(COFL_KEY);
         KeyMappingHelper.registerKeyMapping(RECIPE_KEY);
         KeyMappingHelper.registerKeyMapping(COPY_ICON_KEY);
+        KeyMappingHelper.registerKeyMapping(NOTIFICATIONS_KEY);
     }
 }

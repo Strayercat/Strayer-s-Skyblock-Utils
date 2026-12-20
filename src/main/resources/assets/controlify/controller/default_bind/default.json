@@ -1,0 +1,74 @@
+{
+  "defaults": {
+    "skyblockutils:click": [
+      "controlify:button/south"
+    ],
+    "skyblockutils:right_click": [
+      "controlify:button/east"
+    ],
+    "skyblockutils:shift": [
+      "controlify:button/left_shoulder"
+    ],
+    "skyblockutils:ctrl": [
+      "controlify:button/right_shoulder"
+    ],
+    "skyblockutils:scroll_up": [
+      "controlify:axis/right_stick_up"
+    ],
+    "skyblockutils:scroll_down": [
+      "controlify:axis/right_stick_down"
+    ],
+    "skyblockutils:notifications": [
+      {
+        "input": "controlify:button/dpad_up",
+        "gesture": "long_press"
+      }
+    ],
+    "skyblockutils:notification_up": [
+      "controlify:button/dpad_up",
+      "controlify:axis/left_stick_up"
+    ],
+    "skyblockutils:notification_down": [
+      "controlify:button/dpad_down",
+      "controlify:axis/left_stick_down"
+    ],
+    "skyblockutils:notification_previous": [
+      "controlify:button/left_shoulder",
+      "controlify:axis/left_stick_left"
+    ],
+    "skyblockutils:notification_next": [
+      "controlify:button/right_shoulder",
+      "controlify:axis/left_stick_right"
+    ],
+    "skyblockutils:notification_confirm": [
+      "controlify:button/south"
+    ],
+    "skyblockutils:notification_back": [
+      "controlify:button/east"
+    ],
+    "skyblockutils:keyboard": [
+      "controlify:button/north"
+    ],
+    "skyblockutils:item_wiki": [
+      "controlify:button/right_shoulder"
+    ],
+    "skyblockutils:item_cofl": [
+      "controlify:button/left_shoulder"
+    ],
+    "skyblockutils:item_pin_recipe": [
+      {
+        "input": "controlify:button/right_shoulder",
+        "gesture": "long_press"
+      }
+    ],
+    "skyblockutils:item_copy_icon": [
+      {
+        "input": "controlify:button/left_shoulder",
+        "gesture": "long_press"
+      }
+    ],
+    "skyblockutils:open_hud_editor": [],
+    "skyblockutils:open_button_editor": [],
+    "skyblockutils:open_settings": []
+  }
+}

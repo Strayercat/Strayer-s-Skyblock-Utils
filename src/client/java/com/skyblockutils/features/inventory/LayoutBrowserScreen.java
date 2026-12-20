@@ -1,5 +1,6 @@
 package com.skyblockutils.features.inventory;
 
+import com.skyblockutils.compat.controller.ControllerScreen;
 import com.skyblockutils.config.ConfigPaths;
 import com.skyblockutils.features.hud.layout.HudLocations;
 import com.skyblockutils.utils.FuzzySearch;
@@ -21,7 +22,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-public class LayoutBrowserScreen extends Screen {
+public class LayoutBrowserScreen extends Screen implements ControllerScreen {
     private static final int ROW = 22;
     private static final int LIST_TOP = 46;
     private static final SimpleDateFormat DATE = new SimpleDateFormat("yyyy-MM-dd HH:mm");
@@ -225,6 +226,12 @@ public class LayoutBrowserScreen extends Screen {
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
         if (scrollY == 0) return false;
         scroll = Math.clamp(scroll - (int) Math.signum(scrollY), 0, maxScroll());
+        return true;
+    }
+
+    @Override
+    public boolean controllerBack(double x, double y) {
+        onClose();
         return true;
     }
 

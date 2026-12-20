@@ -1,5 +1,6 @@
 package com.skyblockutils.features.inventory;
 
+import com.skyblockutils.compat.controller.ControllerScreen;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -25,7 +26,7 @@ public final class PopupMenu {
         }
     }
 
-    private static final int ROW = 12;
+    public static final int ROW = 12;
     private static final int SEPARATOR = 5;
     private static final int PAD = 4;
 
@@ -36,7 +37,7 @@ public final class PopupMenu {
     private final int width;
     private final int height;
     private final int contentHeight;
-    private int scroll;
+    private double scroll;
 
     private PopupMenu(Component title, List<Item> items, int x, int y, int width, int height, int contentHeight) {
         this.title = title;
@@ -81,7 +82,7 @@ public final class PopupMenu {
 
     private Item itemAt(double mouseX, double mouseY) {
         if (!contains(mouseX, mouseY) || mouseY < y + header() + 1) return null;
-        int cursor = y + header() + 1 - scroll;
+        int cursor = y + header() + 1 - scrolled();
         for (Item item : items) {
             int h = item.isSeparator() ? SEPARATOR : ROW;
             if (mouseY >= cursor && mouseY < cursor + h) return item.isSeparator() ? null : item;
@@ -100,7 +101,7 @@ public final class PopupMenu {
         int top = y + header() + 1;
         graphics.enableScissor(x + 1, top, x + width - 1, y + height - 1);
         Item hovered = itemAt(mouseX, mouseY);
-        int cursor = top - scroll;
+        int cursor = top - scrolled();
         for (Item item : items) {
             if (item.isSeparator()) {
                 graphics.fill(x + 3, cursor + 2, x + width - 3, cursor + 3, 0xFF3A3A3A);
@@ -115,7 +116,7 @@ public final class PopupMenu {
         if (maxScroll() > 0) {
             int track = height - header() - 2;
             int thumb = Math.max(6, track * track / contentHeight);
-            int thumbY = top + (track - thumb) * scroll / maxScroll();
+            int thumbY = top + (track - thumb) * scrolled() / maxScroll();
             graphics.fill(x + width - 3, thumbY, x + width - 1, thumbY + thumb, 0xA0FFFFFF);
         }
     }
@@ -127,11 +128,31 @@ public final class PopupMenu {
         return true;
     }
 
+    private int scrolled() {
+        return (int) Math.round(scroll);
+    }
+
     public void scroll(double amount) {
-        scroll = Math.clamp(scroll - (long) (int) Math.signum(amount) * ROW, 0, maxScroll());
+        scroll = Math.clamp(Math.round(scroll) - Math.signum(amount) * ROW, 0, maxScroll());
+    }
+
+    public void scrollBy(double pixels) {
+        scroll = Math.clamp(scroll - pixels, 0, maxScroll());
     }
 
     public void scrollTo(int index) {
         scroll = Math.clamp((long) index * ROW - (height - header()) / 2, 0, maxScroll());
+    }
+
+    public void snapPoints(ControllerScreen.SnapSink sink) {
+        int top = y + header() + 1;
+        int bottom = y + height - 1;
+        int cursor = top - scrolled();
+        for (Item item : items) {
+            int h = item.isSeparator() ? SEPARATOR : ROW;
+            int mid = cursor + h / 2;
+            if (!item.isSeparator() && item.enabled() && mid >= top && mid < bottom) sink.accept(x + width / 2, mid, ROW / 2);
+            cursor += h;
+        }
     }
 }

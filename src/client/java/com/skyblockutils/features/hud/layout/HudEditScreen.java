@@ -1,7 +1,12 @@
 package com.skyblockutils.features.hud.layout;
 
+import com.skyblockutils.compat.controller.ControllerText;
+import com.skyblockutils.compat.controller.ControllerScreen;
+import com.skyblockutils.compat.controller.ControllerSupport;
+import com.skyblockutils.compat.controller.ControllerSupport.Glyph;
 import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.utils.ModStyle;
+import com.skyblockutils.utils.OnScreenNotification;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -13,9 +18,10 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleConsumer;
+import java.util.function.DoubleFunction;
 import java.util.function.DoubleSupplier;
 
-public class HudEditScreen extends Screen {
+public class HudEditScreen extends Screen implements ControllerScreen {
     private static final float SNAP_DISTANCE = 4f;
     private static final float EDGE_GRAB = 3f;
     private static final float SCALE_STEP = 0.05f;
@@ -39,17 +45,19 @@ public class HudEditScreen extends Screen {
     private static final double MENU_SCROLL_SPEED = 18;
     private static final int SLIDER_ROW = 22;
     private static final int SLIDER_MIN_WIDTH = 120;
+    private static final int SCALE_UNITS_PER_NOTCH = 5;
 
-    private static final String[] HELP = {
+    private static final String[] MOUSE_HELP = {
             "Left drag: move  •  Drag the left or right edge: resize",
             "Scroll: scale  •  Shift + scroll: fine scale  •  Double click: auto width",
             "Drag next to another HUD to stick them together  •  Hold Shift to move freely",
             "Right click a HUD: options  •  Middle click a HUD: hide it here",
-            "Right click empty space: bring back hidden HUDs",
-            "Each location has its own layout. HUDs you haven't changed there use All Locations."
+            "Right click empty space: bring back hidden HUDs, notification scale"
     };
 
-    private record Slider(DoubleSupplier getter, DoubleConsumer setter) {
+    private static final String LOCATION_HELP = "Each location has its own layout. HUDs you haven't changed there use All Locations.";
+
+    private record Slider(DoubleSupplier getter, DoubleConsumer setter, DoubleFunction<String> format) {
     }
 
     private record MenuItem(String label, Runnable action, boolean enabled, Slider slider) {
@@ -61,8 +69,12 @@ public class HudEditScreen extends Screen {
             return new MenuItem(null, null, false);
         }
 
-        static MenuItem slider(String label, DoubleSupplier getter, DoubleConsumer setter) {
-            return new MenuItem(label, null, true, new Slider(getter, setter));
+        static MenuItem slider(DoubleSupplier getter, DoubleConsumer setter) {
+            return slider("Background opacity", getter, setter, value -> Math.round(value * 100) + "%");
+        }
+
+        static MenuItem slider(String label, DoubleSupplier getter, DoubleConsumer setter, DoubleFunction<String> format) {
+            return new MenuItem(label, null, true, new Slider(getter, setter, format));
         }
 
         boolean isSeparator() {
@@ -84,6 +96,7 @@ public class HudEditScreen extends Screen {
     private boolean resizeFromLeft;
     private float fixedEdge;
 
+
     private boolean snappedCenterX;
     private boolean snappedCenterY;
     private HudManager.Snap snapped;
@@ -99,10 +112,14 @@ public class HudEditScreen extends Screen {
     private int menuX;
     private int menuY;
     private int menuWidth;
-    private int menuScrollTarget;
+    private double menuScrollTarget;
     private double menuScroll;
     private long menuScrollNanos;
     private MenuItem draggingSlider;
+    private boolean notificationPreview;
+
+    private Object carryKey;
+    private double carry;
 
     public HudEditScreen(Screen parent) {
         super(Component.literal("SSU HUD Editor"));
@@ -164,6 +181,11 @@ public class HudEditScreen extends Screen {
         updateLabels();
     }
 
+    private void closeDropdown() {
+        dropdownOpen = false;
+        updateLabels();
+    }
+
     private void selectLocation(String location) {
         HudManager.setEditLocation(location);
         dropdownOpen = false;
@@ -189,6 +211,11 @@ public class HudEditScreen extends Screen {
         int x = locationButton.getX();
         int top = dropdownTop();
         return mouseX >= x && mouseX < x + DROPDOWN_WIDTH && mouseY >= top && mouseY < locationButton.getY();
+    }
+
+    private int dropdownIndexAt(double mouseY) {
+        int index = dropdownScroll + (int) ((mouseY - dropdownTop()) / ROW);
+        return index >= 0 && index < locationOptions.size() ? index : -1;
     }
 
     private void drawDropdown(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int accent) {
@@ -221,6 +248,7 @@ public class HudEditScreen extends Screen {
     }
 
     private void openMenu(String title, List<MenuItem> items, double mouseX, double mouseY) {
+        notificationPreview = false;
         dropdownOpen = false;
         updateLabels();
         menuTitle = title;
@@ -229,8 +257,10 @@ public class HudEditScreen extends Screen {
         menuScroll = 0;
         int width = this.font.width(title);
         for (MenuItem item : items) {
-            if (item.isSlider()) width = Math.max(width, Math.max(SLIDER_MIN_WIDTH, this.font.width(item.label() + " 100%") + 8));
-            else if (!item.isSeparator()) width = Math.max(width, this.font.width(item.label()));
+            if (item.isSlider()) {
+                String widest = item.slider().format().apply(1);
+                width = Math.max(width, Math.max(SLIDER_MIN_WIDTH, this.font.width(item.label() + " " + widest) + 8));
+            } else if (!item.isSeparator()) width = Math.max(width, this.font.width(item.label()));
         }
         menuWidth = width + 12 + SCROLLBAR_SPACE;
         menuX = (int) mouseX;
@@ -246,6 +276,7 @@ public class HudEditScreen extends Screen {
     }
 
     private void closeMenu() {
+        notificationPreview = false;
         menuItems = null;
         menuTitle = null;
         draggingSlider = null;
@@ -271,6 +302,11 @@ public class HudEditScreen extends Screen {
     private void setSlider(MenuItem item, double mouseX) {
         double t = (mouseX - sliderLeft()) / Math.max(1, sliderRight() - sliderLeft());
         item.slider().setter().accept(Math.round(Mth.clamp(t, 0, 1) * 100) / 100.0);
+    }
+
+    private void nudgeSlider(MenuItem item, double delta) {
+        double value = Math.round((item.slider().getter().getAsDouble() + delta) * 100) / 100.0;
+        item.slider().setter().accept(Mth.clamp(value, 0, 1));
     }
 
     private int contentHeight() {
@@ -362,9 +398,9 @@ public class HudEditScreen extends Screen {
 
     private void drawSlider(GuiGraphicsExtractor graphics, MenuItem item, int y, int itemRight, int accent) {
         double value = Mth.clamp(item.slider().getter().getAsDouble(), 0, 1);
-        String percent = Math.round(value * 100) + "%";
+        String shown = item.slider().format().apply(value);
         graphics.text(this.font, item.label(), menuX + 6, y + 2, 0xFFFFFFFF, true);
-        graphics.text(this.font, percent, itemRight - 6 - this.font.width(percent), y + 2, accent, true);
+        graphics.text(this.font, shown, itemRight - 6 - this.font.width(shown), y + 2, accent, true);
         int left = sliderLeft();
         int right = itemRight - 6;
         int trackY = y + 15;
@@ -372,6 +408,15 @@ public class HudEditScreen extends Screen {
         graphics.fill(left, trackY, right, trackY + 2, 0x60FFFFFF);
         graphics.fill(left, trackY, knob, trackY + 2, accent);
         graphics.fill(knob - 1, trackY - 3, knob + 2, trackY + 5, item == draggingSlider ? accent : 0xFFFFFFFF);
+    }
+
+    private static double scaleToSlider(float scale) {
+        return (scale - HudManager.MIN_SCALE) / (HudManager.MAX_SCALE - HudManager.MIN_SCALE);
+    }
+
+    private static float sliderToScale(double value) {
+        float scale = (float) (HudManager.MIN_SCALE + value * (HudManager.MAX_SCALE - HudManager.MIN_SCALE));
+        return Math.clamp(Math.round(scale * 100f) / 100f, HudManager.MIN_SCALE, HudManager.MAX_SCALE);
     }
 
     private void openElementMenu(HudElement element, double mouseX, double mouseY) {
@@ -392,17 +437,28 @@ public class HudEditScreen extends Screen {
             items.add(MenuItem.separator());
             items.addAll(options);
         }
+        if (!element.numberSettings().isEmpty()) {
+            items.add(MenuItem.separator());
+            for (HudElement.NumberSetting setting : element.numberSettings()) {
+                items.add(new MenuItem(setting.label() + ": §e" + setting.getter().getAsInt() + " §7" + setting.unit() + " ✎",
+                        () -> this.minecraft.setScreenAndShow(new NumberPromptScreen(this, setting)), true));
+                items.add(new MenuItem("§6⚠ §7More messages use more memory", null, false));
+            }
+        }
         items.add(MenuItem.separator());
         items.add(new MenuItem("Reset position", () -> HudManager.resetPosition(element), true));
         items.add(new MenuItem("Reset size", () -> HudManager.resetSize(element), !HudManager.isSizeDefault(element)));
         items.add(new MenuItem("Auto width", () -> HudManager.editable(element).width = 0, layout.width > 0));
+        items.add(MenuItem.slider("Scale", () -> scaleToSlider(HudManager.bounds(element, true).scale()),
+                value -> setScale(element, sliderToScale(value)),
+                value -> Math.round(sliderToScale(value) * 100) + "%"));
         items.add(new MenuItem("Scale to 100%", () -> HudManager.editable(element).scale = 1f, layout.scale != 1f));
         items.add(MenuItem.separator());
         items.add(new MenuItem("Center horizontally", () -> center(element, true), true));
         items.add(new MenuItem("Center vertically", () -> center(element, false), true));
         items.add(new MenuItem(parent != null ? "Unstick from " + parent.name : "Unstick", () -> unstick(element), parent != null));
         items.add(new MenuItem(layout.squareCorners ? "Use rounded corners" : "Use square corners", () -> HudManager.editable(element).squareCorners = !layout.squareCorners, true));
-        items.add(MenuItem.slider("Background opacity", () -> HudContext.backgroundOpacity(element),
+        items.add(MenuItem.slider(() -> HudContext.backgroundOpacity(element),
                 value -> HudManager.editable(element).backgroundOpacity = (float) value));
         items.add(new MenuItem("Reset opacity", () -> HudManager.editable(element).backgroundOpacity = null, layout.backgroundOpacity != null));
         if (inLocation) {
@@ -421,7 +477,22 @@ public class HudEditScreen extends Screen {
             items.add(new MenuItem("Show " + element.name, () -> HudManager.setVisible(element, true), true));
         }
         if (items.isEmpty()) items.add(new MenuItem("No hidden HUDs here", null, false));
+        items.add(MenuItem.separator());
+        items.add(MenuItem.slider("Notification scale", () -> notificationSlider(OnScreenNotification.scale()),
+                value -> ModConfig.INSTANCE.notificationScale = sliderToNotificationScale(value),
+                value -> Math.round(sliderToNotificationScale(value) * 100) + "%"));
+        items.add(new MenuItem("Reset notification scale", () -> ModConfig.INSTANCE.notificationScale = 1f, OnScreenNotification.scale() != 1f));
         openMenu("Hidden in " + locationName(), items, mouseX, mouseY);
+        notificationPreview = true;
+    }
+
+    private static double notificationSlider(float scale) {
+        return (scale - OnScreenNotification.MIN_SCALE) / (OnScreenNotification.MAX_SCALE - OnScreenNotification.MIN_SCALE);
+    }
+
+    private static float sliderToNotificationScale(double value) {
+        float scale = (float) (OnScreenNotification.MIN_SCALE + value * (OnScreenNotification.MAX_SCALE - OnScreenNotification.MIN_SCALE));
+        return Math.clamp(Math.round(scale * 20f) / 20f, OnScreenNotification.MIN_SCALE, OnScreenNotification.MAX_SCALE);
     }
 
     private void center(HudElement element, boolean horizontal) {
@@ -449,6 +520,34 @@ public class HudEditScreen extends Screen {
         layout.detach();
     }
 
+    private void setScale(HudElement element, float scale) {
+        HudManager.editable(element).scale = Math.clamp(Math.round(scale * 100f) / 100f, HudManager.MIN_SCALE, HudManager.MAX_SCALE);
+    }
+
+    private void resizeTo(int newWidth) {
+        HudLayoutEntry layout = HudManager.editable(resizing);
+        layout.width = Math.clamp(newWidth, resizing.minWidth(), Math.max(resizing.minWidth(), resizing.maxWidth()));
+
+        HudManager.Bounds resized = HudManager.bounds(resizing, true);
+        float x = resizeFromLeft ? fixedEdge - resized.scaledWidth() : fixedEdge;
+        applyAxis(layout, true, x, resized.scaledWidth(), this.width, false);
+        HudElement parent = HudManager.parentOf(resizing);
+        if (parent != null && (layout.attachSide == HudLayoutEntry.Side.ABOVE || layout.attachSide == HudLayoutEntry.Side.BELOW)) {
+            layout.attachOffset = x - HudManager.bounds(parent, true).x();
+        }
+    }
+
+    private int carry(Object key, double units) {
+        if (key != carryKey) {
+            carryKey = key;
+            carry = 0;
+        }
+        carry += units;
+        int steps = (int) carry;
+        carry -= steps;
+        return steps;
+    }
+
     @Override
     public void extractBackground(final @NotNull GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
         if (this.minecraft.level == null) {
@@ -458,19 +557,36 @@ public class HudEditScreen extends Screen {
         graphics.fill(0, 0, this.width, this.height, 0x50000000);
     }
 
+    private List<Component> helpLines() {
+        List<Component> lines = new ArrayList<>();
+        if (ControllerSupport.active()) {
+            lines.add(ControllerSupport.line(Glyph.MOVE, ": cursor  •  Hold ", Glyph.CLICK, " + ", Glyph.MOVE, ": move  •  Hold ", Glyph.CLICK, " on an edge + ", Glyph.MOVE, ": resize"));
+            lines.add(ControllerSupport.line(Glyph.SCROLL, ": scale  •  Hold ", Glyph.CLICK, " + ", Glyph.SCROLL, ": scale while moving  •  ", Glyph.SHIFT, " + ", Glyph.SCROLL, ": fine scale"));
+            lines.add(ControllerSupport.line(Glyph.RIGHT_CLICK, " on a HUD: options  •  ", Glyph.RIGHT_CLICK, " again: close  •  ", Glyph.CLICK, ": pick an option, ", Glyph.SCROLL, ": scroll"));
+            lines.add(ControllerSupport.line(Glyph.RIGHT_CLICK, " on empty space: hidden HUDs, notification scale  •  ", Glyph.SNAP, ": jump between HUDs"));
+            lines.add(ControllerSupport.line("Hold ", Glyph.SHIFT, " while moving to move freely  •  Double tap ", Glyph.CLICK, ": auto width"));
+        } else {
+            for (String line : MOUSE_HELP) lines.add(Component.literal(line));
+        }
+        lines.add(Component.literal(LOCATION_HELP));
+        return lines;
+    }
+
     private void drawHelp(GuiGraphicsExtractor graphics) {
+        List<Component> lines = helpLines();
         int lineHeight = this.font.lineHeight + 3;
-        int y = this.height / 2 - (HELP.length + 2) * lineHeight / 2;
+        int y = this.height / 2 - (lines.size() + 2) * lineHeight / 2;
         graphics.centeredText(this.font, "HUD Editor • " + locationName(), this.width / 2, y, HELP_TITLE_COLOR);
         y += lineHeight * 2;
-        for (String line : HELP) {
-            graphics.centeredText(this.font, line, this.width / 2, y, HELP_COLOR);
+        for (Component line : lines) {
+            ControllerText.drawCentered(graphics, this.font, line, this.width / 2, y, HELP_COLOR);
             y += lineHeight;
         }
     }
 
     @Override
     public void extractRenderState(final @NotNull GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
+        OnScreenNotification.setPreview(notificationPreview && menuOpen());
         drawHelp(graphics);
         if (dragging != null && snappedCenterX) graphics.fill(this.width / 2, 0, this.width / 2 + 1, this.height, GUIDE_COLOR);
         if (dragging != null && snappedCenterY) graphics.fill(0, this.height / 2, this.width, this.height / 2 + 1, GUIDE_COLOR);
@@ -494,7 +610,8 @@ public class HudEditScreen extends Screen {
     }
 
     private HudElement active() {
-        return dragging != null ? dragging : resizing;
+        if (dragging != null) return dragging;
+        return resizing;
     }
 
     private void outline(GuiGraphicsExtractor graphics, HudManager.Bounds b, int color) {
@@ -567,13 +684,12 @@ public class HudEditScreen extends Screen {
 
         if (dropdownOpen) {
             if (overDropdown(event.x(), event.y())) {
-                int index = dropdownScroll + (int) ((event.y() - dropdownTop()) / ROW);
-                if (index >= 0 && index < locationOptions.size()) selectLocation(locationOptions.get(index));
+                int index = dropdownIndexAt(event.y());
+                if (index >= 0) selectLocation(locationOptions.get(index));
                 return true;
             }
             if (!locationButton.isMouseOver(event.x(), event.y())) {
-                dropdownOpen = false;
-                updateLabels();
+                closeDropdown();
                 return true;
             }
         }
@@ -603,11 +719,12 @@ public class HudEditScreen extends Screen {
         }
 
         HudManager.Bounds b = HudManager.bounds(hit, true);
-        if (event.x() - b.x() <= EDGE_GRAB) {
+        float grab = EDGE_GRAB;
+        if (event.x() - b.x() <= grab) {
             resizing = hit;
             resizeFromLeft = true;
             fixedEdge = b.right();
-        } else if (b.right() - event.x() <= EDGE_GRAB) {
+        } else if (b.right() - event.x() <= grab) {
             resizing = hit;
             resizeFromLeft = false;
             fixedEdge = b.x();
@@ -627,7 +744,7 @@ public class HudEditScreen extends Screen {
         }
         if (dragging != null) {
             HudManager.Bounds b = HudManager.bounds(dragging, true);
-            boolean snap = !this.minecraft.hasShiftDown();
+            boolean snap = !ControllerSupport.shiftDown();
             HudLayoutEntry layout = HudManager.editable(dragging);
             float x = (float) event.x() - grabOffsetX;
             float y = (float) event.y() - grabOffsetY;
@@ -653,17 +770,7 @@ public class HudEditScreen extends Screen {
         if (resizing != null) {
             HudManager.Bounds b = HudManager.bounds(resizing, true);
             float span = resizeFromLeft ? fixedEdge - (float) event.x() : (float) event.x() - fixedEdge;
-            int newWidth = Math.round(span / b.scale());
-            HudLayoutEntry layout = HudManager.editable(resizing);
-            layout.width = Math.clamp(newWidth, resizing.minWidth(), Math.max(resizing.minWidth(), resizing.maxWidth()));
-
-            HudManager.Bounds resized = HudManager.bounds(resizing, true);
-            float x = resizeFromLeft ? fixedEdge - resized.scaledWidth() : fixedEdge;
-            applyAxis(layout, true, x, resized.scaledWidth(), this.width, false);
-            HudElement parent = HudManager.parentOf(resizing);
-            if (parent != null && (layout.attachSide == HudLayoutEntry.Side.ABOVE || layout.attachSide == HudLayoutEntry.Side.BELOW)) {
-                layout.attachOffset = x - HudManager.bounds(parent, true).x();
-            }
+            resizeTo(Math.round(span / b.scale()));
             return true;
         }
 
@@ -686,13 +793,11 @@ public class HudEditScreen extends Screen {
         if (menuOpen()) {
             MenuItem item = menuItemAt(x, y);
             if (item != null && item.isSlider() && scrollY != 0) {
-                double step = this.minecraft.hasShiftDown() ? 0.01 : 0.05;
-                double value = Math.round((item.slider().getter().getAsDouble() + Math.signum(scrollY) * step) * 100) / 100.0;
-                item.slider().setter().accept(Mth.clamp(value, 0, 1));
+                nudgeSlider(item, Math.signum(scrollY) * (ControllerSupport.shiftDown() ? 0.01 : 0.05));
                 return true;
             }
             if (overMenu(x, y) && scrollY != 0) {
-                menuScrollTarget = Mth.clamp(menuScrollTarget - (int) Math.signum(scrollY) * MENU_SCROLL_STEP, 0, maxMenuScroll());
+                menuScrollTarget = Mth.clamp(menuScrollTarget - Math.signum(scrollY) * MENU_SCROLL_STEP, 0, maxMenuScroll());
             }
             return true;
         }
@@ -705,13 +810,80 @@ public class HudEditScreen extends Screen {
         if (hit == null || scrollY == 0) return false;
 
         HudManager.Bounds b = HudManager.bounds(hit, true);
-        float step = this.minecraft.hasShiftDown() ? FINE_SCALE_STEP : SCALE_STEP;
-        float scale = b.scale() + (float) Math.signum(scrollY) * step;
-        scale = Math.round(scale * 100f) / 100f;
-
-        HudLayoutEntry layout = HudManager.editable(hit);
-        layout.scale = Math.clamp(scale, HudManager.MIN_SCALE, HudManager.MAX_SCALE);
+        float step = ControllerSupport.shiftDown() ? FINE_SCALE_STEP : SCALE_STEP;
+        setScale(hit, b.scale() + (float) Math.signum(scrollY) * step);
         return true;
+    }
+
+    @Override
+    public boolean controllerScroll(double x, double y, double amount) {
+        int units = ControllerSupport.shiftDown() ? 1 : SCALE_UNITS_PER_NOTCH;
+        if (menuOpen()) {
+            MenuItem item = menuItemAt(x, y);
+            if (item != null && item.isSlider()) {
+                int steps = carry(item, amount * units);
+                if (steps != 0) nudgeSlider(item, steps * 0.01);
+                return true;
+            }
+            menuScrollTarget = Mth.clamp(menuScrollTarget - amount * MENU_SCROLL_STEP, 0, maxMenuScroll());
+            return true;
+        }
+        if (dropdownOpen) {
+            int steps = carry(locationOptions, amount);
+            if (steps != 0) dropdownScroll = Math.clamp(dropdownScroll - steps, 0, maxScroll());
+            return true;
+        }
+        if (resizing != null) return true;
+
+        HudElement hit = active() != null ? active() : elementAt(x, y);
+        if (hit == null) return true;
+        int steps = carry(hit, amount * units);
+        if (steps != 0) setScale(hit, HudManager.bounds(hit, true).scale() + steps * 0.01f);
+        return true;
+    }
+
+    @Override
+    public boolean controllerBack(double x, double y) {
+        if (menuOpen()) {
+            closeMenu();
+            return true;
+        }
+        if (dropdownOpen) {
+            closeDropdown();
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public void controllerSnapPoints(SnapSink sink) {
+        if (menuOpen()) {
+            int top = menuY + MENU_HEADER;
+            int visible = visibleContentHeight();
+            int y = top - (int) Math.round(menuScroll);
+            for (MenuItem item : menuItems) {
+                int h = itemHeight(item);
+                int mid = y + h / 2;
+                if (!item.isSeparator() && mid >= top && mid < top + visible) sink.accept(menuX + menuWidth / 2, mid, h);
+                y += h;
+            }
+            return;
+        }
+        if (dropdownOpen) {
+            int top = dropdownTop();
+            int x = locationButton.getX() + DROPDOWN_WIDTH / 2;
+            for (int i = 0; i < visibleRows(); i++) sink.accept(x, top + i * ROW + ROW / 2, ROW);
+            return;
+        }
+        for (HudElement element : shown()) {
+            HudManager.Bounds b = HudManager.bounds(element, true);
+            int midY = Mth.floor(b.y() + b.scaledHeight() / 2f);
+            sink.accept(Mth.floor(b.x() + b.scaledWidth() / 2f), midY, 16);
+            if (b.scaledWidth() >= 24) {
+                sink.accept(Mth.floor(b.x()) + 1, midY, 4);
+                sink.accept(Mth.ceil(b.right()) - 2, midY, 4);
+            }
+        }
     }
 
     private static boolean applyAxis(HudLayoutEntry layout, boolean horizontal, float pos, float size, int screen, boolean snap) {
@@ -759,6 +931,7 @@ public class HudEditScreen extends Screen {
 
     @Override
     public void removed() {
+        OnScreenNotification.setPreview(false);
         ModConfig.save();
     }
 

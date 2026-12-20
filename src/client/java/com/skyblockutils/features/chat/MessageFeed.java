@@ -12,6 +12,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
+import java.util.function.IntSupplier;
 import java.util.function.Consumer;
 
 public class MessageFeed {
@@ -40,7 +41,7 @@ public class MessageFeed {
         }
     }
 
-    private final int maxHistory;
+    private final IntSupplier maxHistory;
     private final BooleanSupplier duplicateCounter;
     private final List<Live> live = new ArrayList<>();
     private final List<HistoryEntry> history = new ArrayList<>();
@@ -50,7 +51,7 @@ public class MessageFeed {
     private ChatLayout.ParsedMessage lastBase = null;
     private int duplicateCount = 1;
 
-    public MessageFeed(int maxHistory, BooleanSupplier duplicateCounter) {
+    public MessageFeed(IntSupplier maxHistory, BooleanSupplier duplicateCounter) {
         this.maxHistory = maxHistory;
         this.duplicateCounter = duplicateCounter;
     }
@@ -77,7 +78,7 @@ public class MessageFeed {
         Live chat = new Live(parsed);
         live.add(chat);
         history.add(entry);
-        if (history.size() > maxHistory) history.removeFirst();
+        trim();
         listener.accept(entry);
         return new Handle(entry, chat);
     }
@@ -111,6 +112,11 @@ public class MessageFeed {
 
     public void tick() {
         live.removeIf(chat -> ++chat.ticks > LIFETIME_TICKS);
+    }
+
+    public void trim() {
+        int max = Math.max(1, maxHistory.getAsInt());
+        while (history.size() > max) history.removeFirst();
     }
 
     public void clearLive() {

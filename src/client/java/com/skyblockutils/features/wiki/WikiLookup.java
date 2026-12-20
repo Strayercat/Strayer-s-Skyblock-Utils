@@ -1,5 +1,6 @@
 package com.skyblockutils.features.wiki;
 
+import com.skyblockutils.compat.controller.ControllerSupport;
 import com.skyblockutils.ModKeyBindings;
 import com.skyblockutils.StrayersSkyblockUtilsClient;
 import com.skyblockutils.config.ModConfig;
@@ -41,11 +42,11 @@ public final class WikiLookup {
     public static void register() {
         ItemTooltipCallback.EVENT.register((stack, _, _, lines) -> {
             if (!ModConfig.INSTANCE.wikiTooltipHint || !StrayersSkyblockUtilsClient.isInSkyblock) return;
-            if (ModKeyBindings.WIKI_KEY.isUnbound() || !lookable(stack)) return;
+            if (ControllerSupport.hintUnavailable(ModKeyBindings.WIKI_KEY) || !lookable(stack)) return;
             int main = ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.MAIN);
             lines.add(Component.literal("[SSU] ").withColor(main)
                     .append(Component.literal("Press ").withStyle(ChatFormatting.GRAY))
-                    .append(ModKeyBindings.WIKI_KEY.getTranslatedKeyMessage().copy().withStyle(ChatFormatting.YELLOW))
+                    .append(ControllerSupport.keyHint(ModKeyBindings.WIKI_KEY, ControllerSupport.Glyph.WIKI))
                     .append(Component.literal(" to open wiki").withStyle(ChatFormatting.GRAY)));
         });
     }
@@ -93,7 +94,7 @@ public final class WikiLookup {
         return data == null ? "" : data.copyTag().getStringOr("id", "");
     }
 
-    private static boolean lookable(ItemStack stack) {
+    public static boolean lookable(ItemStack stack) {
         return !skyblockId(stack).isEmpty() && !isMenuButton(stack);
     }
 

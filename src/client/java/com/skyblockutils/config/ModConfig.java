@@ -31,6 +31,7 @@ public class ModConfig {
     // General
     public ModStyle.ColorStyle colorStyle = ModStyle.ColorStyle.ORIGINAL;
     public ModStyle.NotificationStyle notificationStyle = ModStyle.NotificationStyle.ROUNDED;
+    public float notificationScale = 1f;
     @SerializedName(value = "browserInGame", alternate = "wikiInGame")
     public boolean browserInGame = true;
     public boolean wikiTooltipHint = true;
@@ -108,6 +109,7 @@ public class ModConfig {
     public boolean ssuStyleChat = false;
     public boolean ssuStyleChatInput = true;
     public boolean systemDuplicateCounter = true;
+    public int systemMessageHistory = 300;
     public String systemDuplicateCounterText = "&8(&7x&r$&8)";
     public int systemDuplicateCounterColor = 0xFFFF55;
     private final transient Map<String, Boolean> chatFilters = new HashMap<>();

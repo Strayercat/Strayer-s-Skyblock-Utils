@@ -1,5 +1,6 @@
 package com.skyblockutils.features.cofl;
 
+import com.skyblockutils.compat.controller.ControllerSupport;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.skyblockutils.ModKeyBindings;
@@ -37,11 +38,11 @@ public final class CoflLookup {
     public static void register() {
         ItemTooltipCallback.EVENT.register((stack, _, _, lines) -> {
             if (!ModConfig.INSTANCE.coflTooltipHint || !StrayersSkyblockUtilsClient.isInSkyblock) return;
-            if (ModKeyBindings.COFL_KEY.isUnbound() || tag(stack).isEmpty()) return;
+            if (ControllerSupport.hintUnavailable(ModKeyBindings.COFL_KEY) || tag(stack).isEmpty()) return;
             int main = ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.MAIN);
             lines.add(Component.literal("[SSU] ").withColor(main)
                     .append(Component.literal("Press ").withStyle(ChatFormatting.GRAY))
-                    .append(ModKeyBindings.COFL_KEY.getTranslatedKeyMessage().copy().withStyle(ChatFormatting.YELLOW))
+                    .append(ControllerSupport.keyHint(ModKeyBindings.COFL_KEY, ControllerSupport.Glyph.COFL))
                     .append(Component.literal(" to open SkyCofl").withStyle(ChatFormatting.GRAY)));
         });
     }

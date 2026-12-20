@@ -24,6 +24,7 @@ import com.skyblockutils.hypixel.HypixelLocation;
 import com.skyblockutils.mixin.client.BossHealthOverlayAccessor;
 import com.skyblockutils.mixin.client.PingDebugMonitorAccessor;
 import com.skyblockutils.mixin.client.PingDebugMonitorInvoker;
+import com.skyblockutils.utils.NotificationScreen;
 import com.skyblockutils.utils.ChatBlockRouter;
 import com.skyblockutils.utils.GuiBlocker;
 import com.skyblockutils.utils.ModStyle;
@@ -110,6 +111,7 @@ public class ModFunctions {
 
     public static void handleNonSkyblockExclusiveKeybinds(Minecraft client) {
         while (ModKeyBindings.PRINT_COORDINATES_KEY.consumeClick()) sendCoordinates(client, ModConfig.INSTANCE.coordinatesSendLocation);
+        while (ModKeyBindings.NOTIFICATIONS_KEY.consumeClick()) NotificationScreen.open();
         boolean zoomPressed = ModKeyBindings.ZOOM_KEY.isDown();
         if (zoomPressed && !ZoomState.isZooming) Zoom.enter(client);
         else if (!zoomPressed && ZoomState.isZooming) Zoom.exit(client);

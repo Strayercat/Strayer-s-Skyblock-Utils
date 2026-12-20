@@ -1,0 +1,53 @@
+{
+  "skyblockutils:open_hud_editor": {
+    "texture": "skyblockutils:buttons/hud"
+  },
+  "skyblockutils:open_button_editor": {
+    "model": "minecraft:stone_button"
+  },
+  "skyblockutils:open_settings": {
+    "texture": "skyblockutils:buttons/config"
+  },
+  "skyblockutils:notifications": {
+    "model": "minecraft:bell"
+  },
+  "controlify_modded:key.ssu.corltimer": {
+    "model": "minecraft:clock"
+  },
+  "controlify_modded:key.ssu.pufftimer": {
+    "model": "minecraft:pufferfish"
+  },
+  "controlify_modded:key.ssu.sendcoordinates": {
+    "model": "minecraft:compass"
+  },
+  "controlify_modded:key.ssu.voicemute": {
+    "texture": "skyblockutils:voice_muted"
+  },
+  "controlify_modded:key.ssu.voicedeafen": {
+    "texture": "skyblockutils:voice_deafened"
+  },
+  "controlify_modded:key.ssu.voicepushtotalk": {
+    "texture": "skyblockutils:voice_speaking"
+  },
+  "controlify_modded:key.ssu.openwiki": {
+    "model": "minecraft:knowledge_book"
+  },
+  "controlify_modded:key.ssu.opencofl": {
+    "model": "minecraft:gold_ingot"
+  },
+  "controlify_modded:key.ssu.hud": {
+    "model": "minecraft:spyglass"
+  },
+  "controlify_modded:key.ssu.zoom": {
+    "model": "minecraft:spyglass"
+  },
+  "controlify_modded:key.ssu.systemchathistory": {
+    "model": "minecraft:writable_book"
+  },
+  "controlify_modded:key.ssu.chatpeek": {
+    "model": "minecraft:paper"
+  },
+  "controlify_modded:key.ssu.pinrecipe": {
+    "model": "minecraft:crafting_table"
+  }
+}

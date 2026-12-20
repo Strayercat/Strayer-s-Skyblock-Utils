@@ -52,6 +52,7 @@ public class MessageHud {
     private final BooleanSupplier context;
     private final Supplier<HudLayoutEntry> defaultLayout;
     public final HudElement element;
+    private List<HudElement.NumberSetting> numberSettings = List.of();
 
     private int scrollOffset = 0;
     private int heldTicks = 0;
@@ -224,6 +225,14 @@ public class MessageHud {
         return lines;
     }
 
+    public MessageHud withHistoryLength(java.util.function.IntSupplier getter, java.util.function.IntConsumer setter, int min, int max) {
+        numberSettings = List.of(new HudElement.NumberSetting("History length", "messages", getter, value -> {
+            setter.accept(value);
+            feed.trim();
+        }, min, max, "Every kept message stays in memory. A few thousand is fine, tens of thousands can use a lot of RAM."));
+        return this;
+    }
+
     private HudElement createElement(String id, String name) {
         return new HudElement(id, name) {
             private final List<Option> options = List.of(
@@ -233,6 +242,11 @@ public class MessageHud {
             @Override
             public List<Option> options() {
                 return options;
+            }
+
+            @Override
+            public List<NumberSetting> numberSettings() {
+                return numberSettings;
             }
 
             @Override

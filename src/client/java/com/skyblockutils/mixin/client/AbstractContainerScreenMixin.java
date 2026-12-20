@@ -1,14 +1,9 @@
 package com.skyblockutils.mixin.client;
 
 import com.skyblockutils.ModKeyBindings;
-import com.skyblockutils.StrayersSkyblockUtilsClient;
-import com.skyblockutils.features.inventory.ButtonIcons;
+import com.skyblockutils.features.inventory.HoveredSlot;
+import com.skyblockutils.features.inventory.SlotActions;
 import com.skyblockutils.features.inventory.InventoryButtons;
-import com.skyblockutils.features.cofl.CoflLookup;
-import com.skyblockutils.features.hud.RecipeHud;
-import com.skyblockutils.features.wiki.WikiLookup;
-import com.skyblockutils.utils.ClipboardUtils;
-import com.skyblockutils.utils.OnScreenNotification;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -23,8 +18,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+@SuppressWarnings({"ConstantValue", "ConstantConditions"})
 @Mixin(AbstractContainerScreen.class)
-public abstract class AbstractContainerScreenMixin {
+public abstract class AbstractContainerScreenMixin implements HoveredSlot {
     @Shadow
     @Nullable
     protected Slot hoveredSlot;
@@ -41,38 +37,28 @@ public abstract class AbstractContainerScreenMixin {
         InventoryButtons.extractPanel(graphics, Minecraft.getInstance().font, leftPos, topPos, mouseX, mouseY);
     }
 
+    @Override
+    public Slot ssu$hoveredSlot() {
+        return hoveredSlot;
+    }
+
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void ssu$copyIcon(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        if (!ModKeyBindings.COPY_ICON_KEY.matches(event)) return;
-        if (hoveredSlot == null || !hoveredSlot.hasItem()) return;
-        ClipboardUtils.copyTextToClipboard(ButtonIcons.specOf(hoveredSlot.getItem()));
-        OnScreenNotification.builder()
-                .title("Icon Copied")
-                .subtitle("Paste it in the button editor's icon picker")
-                .tickTime(60)
-                .send();
-        cir.setReturnValue(true);
+        if (ModKeyBindings.COPY_ICON_KEY.matches(event) && SlotActions.copyIcon(hoveredSlot)) cir.setReturnValue(true);
     }
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void ssu$openWiki(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        if (!StrayersSkyblockUtilsClient.isInSkyblock || !ModKeyBindings.WIKI_KEY.matches(event)) return;
-        if (hoveredSlot == null || !hoveredSlot.hasItem()) return;
-        WikiLookup.open(hoveredSlot.getItem(), (AbstractContainerScreen<?>) (Object) this);
-        cir.setReturnValue(true);
+        if (ModKeyBindings.WIKI_KEY.matches(event) && SlotActions.wiki((AbstractContainerScreen<?>) (Object) this, hoveredSlot)) cir.setReturnValue(true);
     }
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void ssu$openCofl(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        if (!StrayersSkyblockUtilsClient.isInSkyblock || !ModKeyBindings.COFL_KEY.matches(event)) return;
-        if (hoveredSlot == null || !hoveredSlot.hasItem()) return;
-        CoflLookup.open(hoveredSlot.getItem(), (AbstractContainerScreen<?>) (Object) this);
-        cir.setReturnValue(true);
+        if (ModKeyBindings.COFL_KEY.matches(event) && SlotActions.cofl((AbstractContainerScreen<?>) (Object) this, hoveredSlot)) cir.setReturnValue(true);
     }
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void ssu$pinRecipe(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        if (!StrayersSkyblockUtilsClient.isInSkyblock || !ModKeyBindings.RECIPE_KEY.matches(event)) return;
-        if (RecipeHud.handleKey((AbstractContainerScreen<?>) (Object) this, hoveredSlot)) cir.setReturnValue(true);
+        if (ModKeyBindings.RECIPE_KEY.matches(event) && SlotActions.pinRecipe((AbstractContainerScreen<?>) (Object) this, hoveredSlot)) cir.setReturnValue(true);
     }
 }

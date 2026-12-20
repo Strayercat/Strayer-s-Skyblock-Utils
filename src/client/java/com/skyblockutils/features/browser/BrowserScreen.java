@@ -1,6 +1,10 @@
 package com.skyblockutils.features.browser;
 
+import com.skyblockutils.compat.controller.ControllerText;
 import com.mojang.blaze3d.platform.Window;
+import com.skyblockutils.compat.controller.ControllerScreen;
+import com.skyblockutils.compat.controller.ControllerSupport;
+import com.skyblockutils.compat.controller.ControllerSupport.Glyph;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuTextureView;
@@ -21,7 +25,7 @@ import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix3x2f;
 import org.lwjgl.glfw.GLFW;
 
-public class BrowserScreen extends Screen {
+public class BrowserScreen extends Screen implements ControllerScreen, ControllerScreen.TextInput {
     private static final String HINT = "Esc: close  •  Ctrl+O: open in your browser  •  Ctrl+Scroll / Ctrl+-/=/0: zoom";
     private static final double ZOOM_STEP = 0.5;
     private static final double MIN_ZOOM = -4;
@@ -33,6 +37,7 @@ public class BrowserScreen extends Screen {
     private final String url;
     private MCEFBrowser browser;
     private MCEFApi.Initialization initialization;
+    private boolean keepBrowser;
 
     BrowserScreen(String url, Screen parent) {
         super(Component.literal("Browser"));
@@ -90,6 +95,7 @@ public class BrowserScreen extends Screen {
             String text = getString();
             graphics.centeredText(font, text, width / 2, height / 2 - 4, 0xFFFFFFFF);
             graphics.centeredText(font, HINT, width / 2, height / 2 + 10, 0xFFAAAAAA);
+            if (ControllerSupport.active()) ControllerText.drawCentered(graphics, font, controllerHint(), width / 2, height / 2 + 22, 0xFFAAAAAA);
             return;
         }
 
@@ -106,6 +112,11 @@ public class BrowserScreen extends Screen {
             ));
         }
         graphics.requestCursor(browser.getCursorType());
+    }
+
+    private static Component controllerHint() {
+        return ControllerSupport.line(Glyph.CLICK, ": click  •  ", Glyph.SCROLL, ": scroll  •  ", Glyph.CTRL, " + ", Glyph.SCROLL, ": zoom  •  ",
+                Glyph.KEYBOARD, ": keyboard  •  ", Glyph.RIGHT_CLICK, ": back");
     }
 
     private @NotNull String getString() {
@@ -126,6 +137,10 @@ public class BrowserScreen extends Screen {
 
     @Override
     public void removed() {
+        if (keepBrowser) {
+            keepBrowser = false;
+            return;
+        }
         if (browser != null) {
             browser.close();
             browser = null;
@@ -172,7 +187,37 @@ public class BrowserScreen extends Screen {
     private static boolean hasControlDown() {
         long handle = Minecraft.getInstance().getWindow().handle();
         return GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
-                || GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS;
+                || GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS
+                || ControllerSupport.ctrlDown();
+    }
+
+    @Override
+    public boolean controllerBack(double x, double y) {
+        if (browser != null && browser.getCefBrowser().canGoBack()) browser.getCefBrowser().goBack();
+        else onClose();
+        return true;
+    }
+
+    @Override
+    public TextInput controllerTextInput() {
+        return browser == null ? null : this;
+    }
+
+    @Override
+    public void typeChar(char character, int modifiers) {
+        charTyped(new CharacterEvent(character));
+    }
+
+    @Override
+    public void pressKey(int key, int scancode, int modifiers) {
+        KeyEvent event = new KeyEvent(key, scancode, modifiers);
+        keyPressed(event);
+        keyReleased(event);
+    }
+
+    @Override
+    public void keyboardOpening(boolean opening) {
+        keepBrowser = opening;
     }
 
     @Override

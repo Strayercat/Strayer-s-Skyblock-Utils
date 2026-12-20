@@ -71,7 +71,7 @@ public final class ObviousGemstones {
     private static final Set<Gem> CRYSTAL_HOLLOWS = Collections.unmodifiableSet(EnumSet.of(
             Gem.TOPAZ, Gem.JADE, Gem.AMBER, Gem.RUBY, Gem.SAPPHIRE, Gem.AMETHYST, Gem.JASPER));
     private static final Set<Gem> TUNNELS = Collections.unmodifiableSet(EnumSet.of(
-            Gem.AQUAMARINE, Gem.CITRINE, Gem.ONYX, Gem.PERIDOT));
+            Gem.AQUAMARINE, Gem.CITRINE, Gem.ONYX, Gem.PERIDOT, Gem.JADE, Gem.SAPPHIRE, Gem.AMBER, Gem.AMETHYST));
     private static final Set<Gem> CRIMSON_ISLE = Collections.unmodifiableSet(EnumSet.of(Gem.OPAL));
     private static final Set<Gem> ALL = Collections.unmodifiableSet(EnumSet.allOf(Gem.class));
     private static final Set<Gem> NONE = Collections.unmodifiableSet(EnumSet.noneOf(Gem.class));

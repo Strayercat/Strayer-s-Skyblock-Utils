@@ -12,7 +12,6 @@ import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.skyblockutils.config.ClothConfigHandler;
 import com.skyblockutils.config.ModConfig;
@@ -238,24 +237,40 @@ public class ModCommands {
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> carry() {
         return ClientCommands.literal("carry")
-                .then(quietLiteral(ClientCommands.literal("adjust")
+                .then(ClientCommands.literal("start")
                         .then(ClientCommands.argument("username", StringArgumentType.word())
-                                .suggests(suggest(CarryTracker::activeTargets))
-                                .then(carryAdjust("add", 1))
-                                .then(carryAdjust("remove", -1)))))
-                .then(quietLiteral(ClientCommands.literal("stop")
+                                .suggests(ModCommands::carryPlayerSuggestions)
+                                .then(ClientCommands.argument("amount", IntegerArgumentType.integer(1))
+                                        .then(ClientCommands.argument("price", StringArgumentType.greedyString())
+                                                .executes(run(context -> CarryTracker.start(
+                                                        StringArgumentType.getString(context, "username"),
+                                                        IntegerArgumentType.getInteger(context, "amount"),
+                                                        StringArgumentType.getString(context, "price"))))))))
+                .then(ClientCommands.literal("stop")
                         .executes(run(() -> CarryTracker.stop(null)))
                         .then(ClientCommands.argument("username", StringArgumentType.word())
                                 .suggests(suggest(CarryTracker::activeTargets))
-                                .executes(run(context -> CarryTracker.stop(StringArgumentType.getString(context, "username")))))))
-                .then(ClientCommands.argument("username", StringArgumentType.word())
-                        .suggests(ModCommands::carryTargetSuggestions)
-                        .then(ClientCommands.argument("amount", IntegerArgumentType.integer(1))
-                                .then(ClientCommands.argument("price", StringArgumentType.greedyString())
-                                        .executes(run(context -> CarryTracker.start(
-                                                StringArgumentType.getString(context, "username"),
-                                                IntegerArgumentType.getInteger(context, "amount"),
-                                                StringArgumentType.getString(context, "price")))))));
+                                .executes(run(context -> CarryTracker.stop(StringArgumentType.getString(context, "username"))))))
+                .then(ClientCommands.literal("adjust")
+                        .then(ClientCommands.argument("username", StringArgumentType.word())
+                                .suggests(suggest(CarryTracker::activeTargets))
+                                .then(carryAdjust("add", 1))
+                                .then(carryAdjust("remove", -1))
+                                .then(ClientCommands.literal("amount")
+                                        .then(ClientCommands.argument("amount", IntegerArgumentType.integer(1))
+                                                .executes(run(context -> CarryTracker.setAmount(
+                                                        StringArgumentType.getString(context, "username"),
+                                                        IntegerArgumentType.getInteger(context, "amount"))))))
+                                .then(ClientCommands.literal("price")
+                                        .then(ClientCommands.argument("price", StringArgumentType.greedyString())
+                                                .executes(run(context -> CarryTracker.setPrice(
+                                                        StringArgumentType.getString(context, "username"),
+                                                        StringArgumentType.getString(context, "price"))))))));
+    }
+
+    private static CompletableFuture<Suggestions> carryPlayerSuggestions(CommandContext<FabricClientCommandSource> context, SuggestionsBuilder builder) {
+        List<String> players = onlinePlayers().stream().filter(name -> name.matches(USERNAME)).toList();
+        return orderedSuggestions(builder, new LinkedHashSet<>(FuzzySearch.search(builder.getRemaining(), players)));
     }
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> carryAdjust(String name, int sign) {
@@ -265,17 +280,6 @@ public class ModCommands {
                         .executes(run(context -> CarryTracker.adjust(
                                 StringArgumentType.getString(context, "username"),
                                 sign * IntegerArgumentType.getInteger(context, "count")))));
-    }
-
-    private static CompletableFuture<Suggestions> carryTargetSuggestions(CommandContext<FabricClientCommandSource> context, SuggestionsBuilder builder) {
-        String lower = builder.getRemaining().toLowerCase(Locale.ROOT);
-        Set<String> texts = new LinkedHashSet<>();
-        for (String literal : List.of("adjust", "stop")) {
-            if (literal.startsWith(lower)) texts.add(literal);
-        }
-        List<String> players = onlinePlayers().stream().filter(name -> name.matches(USERNAME)).toList();
-        texts.addAll(FuzzySearch.search(builder.getRemaining(), players));
-        return orderedSuggestions(builder, texts);
     }
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> slayer() {
@@ -534,19 +538,6 @@ public class ModCommands {
         int i = 0;
         for (String text : texts) list.add(new OrderedSuggestion(range, text, i++));
         return CompletableFuture.completedFuture(new Suggestions(range, list));
-    }
-
-    private static <S> LiteralCommandNode<S> quietLiteral(LiteralArgumentBuilder<S> builder) {
-        LiteralCommandNode<S> built = builder.build();
-        LiteralCommandNode<S> quiet = new LiteralCommandNode<>(built.getLiteral(), built.getCommand(), built.getRequirement(),
-                built.getRedirect(), built.getRedirectModifier(), built.isFork()) {
-            @Override
-            public CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder suggestions) {
-                return Suggestions.empty();
-            }
-        };
-        for (CommandNode<S> child : built.getChildren()) quiet.addChild(child);
-        return quiet;
     }
 
     private static final class OrderedSuggestion extends Suggestion {

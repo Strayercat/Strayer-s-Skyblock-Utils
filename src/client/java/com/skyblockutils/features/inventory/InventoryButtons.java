@@ -2,6 +2,8 @@ package com.skyblockutils.features.inventory;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.skyblockutils.StrayersSkyblockUtilsClient;
+import com.skyblockutils.compat.controller.ControllerScreen;
+import com.skyblockutils.compat.controller.ControllerSupport;
 import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.features.hud.layout.HudManager;
 import net.minecraft.client.Minecraft;
@@ -59,6 +61,8 @@ public final class InventoryButtons {
     private static final int ARROW_HOVER = 0x60FFFFFF;
 
     private static int page;
+    private static int panelLeft = Integer.MIN_VALUE;
+    private static int panelTop;
     private static Identifier sampledTexture;
     private static int sampledGeneration = -1;
     private static int background = FALLBACK_BACKGROUND;
@@ -153,12 +157,36 @@ public final class InventoryButtons {
     }
 
     public static void extractPanel(GuiGraphicsExtractor graphics, Font font, int left, int top, int mouseX, int mouseY) {
+        panelLeft = left;
+        panelTop = top;
         draw(graphics, left, top, mouseX, mouseY);
         ButtonLayout.ButtonSet set = currentSet();
         int current = currentPage(set);
         drawLabels(graphics, font, set.page(current), left + FIRST_X, top + FIRST_Y);
         int hovered = arrowAt(mouseX - left - FIRST_X, mouseY - top - FIRST_Y, set.pageCount());
         drawArrows(graphics, left + FIRST_X, top + FIRST_Y, current, set.pageCount(), hovered);
+    }
+
+    public static boolean panelHovered(double mouseX, double mouseY) {
+        if (panelLeft == Integer.MIN_VALUE) return false;
+        double x = mouseX - panelLeft - FIRST_X;
+        double y = mouseY - panelTop - FIRST_Y;
+        Hit hit = hitAt(x, y);
+        return hit != null && !hit.isLabel() || arrowAt(x, y, currentSet().pageCount()) != 0;
+    }
+
+    public static void snapPoints(ControllerScreen.SnapSink sink) {
+        if (panelLeft == Integer.MIN_VALUE) return;
+        int originX = panelLeft + FIRST_X;
+        int originY = panelTop + FIRST_Y;
+        for (int row = 0; row < ButtonLayout.ROWS; row++) {
+            for (int column = 0; column < ButtonLayout.COLUMNS; column++) {
+                sink.accept(originX + buttonX(column) + BUTTON_W / 2, originY + buttonY(row) + BUTTON_H / 2, 9);
+            }
+        }
+        if (currentSet().pageCount() > 1) {
+            for (int direction : new int[]{-1, 1}) sink.accept(originX + arrowX(direction) + ARROW_W / 2, originY + 3, 4);
+        }
     }
 
     public static void coverOffhand(GuiGraphicsExtractor graphics, int left, int top) {
@@ -286,8 +314,7 @@ public final class InventoryButtons {
         }
         ButtonLayout.Button button = buttonAt(left, top, mouseX, mouseY);
         if (button == null) return false;
-        Minecraft client = Minecraft.getInstance();
-        button.actionFor(mouseButton == 1, client.hasShiftDown(), client.hasControlDown()).run(screen);
+        button.actionFor(mouseButton == 1, ControllerSupport.shiftDown(), ControllerSupport.ctrlDown()).run(screen);
         return true;
     }
 }

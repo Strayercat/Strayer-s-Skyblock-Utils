@@ -1,5 +1,8 @@
 package com.skyblockutils.features.inventory;
 
+import com.skyblockutils.compat.controller.ControllerSupport;
+import com.skyblockutils.compat.controller.ControllerText;
+import com.skyblockutils.compat.controller.ControllerSupport.Glyph;
 import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.utils.ModStyle;
 import com.skyblockutils.utils.SSU;
@@ -86,7 +89,7 @@ public final class ButtonTooltip {
             }
         }
         boolean hasRows = !left.isEmpty() || !right.isEmpty();
-        int iconColumn = keyW + MOUSE_W;
+        int iconColumn = keyW + mouseWidth(font);
         int rowsW = hasRows ? iconColumn + TEXT_GAP + nameW : 0;
         int width = Math.max(title == null ? 0 : font.width(title), rowsW) + PAD * 2;
 
@@ -130,16 +133,38 @@ public final class ButtonTooltip {
         drawSection(graphics, font, right, iconX, nameX, cy);
     }
 
+    private static boolean glyphs() {
+        return ControllerSupport.active();
+    }
+
+    private static Component mouseGlyph(boolean right) {
+        return ControllerSupport.glyph(right ? Glyph.RIGHT_CLICK : Glyph.CLICK);
+    }
+
+    private static Component keyGlyph(Modifier modifier) {
+        return ControllerSupport.glyph(modifier == Modifier.SHIFT ? Glyph.SHIFT : Glyph.CTRL);
+    }
+
+    private static int mouseWidth(Font font) {
+        if (!glyphs()) return MOUSE_W;
+        return Math.max(ControllerText.glyphWidth(font, mouseGlyph(false)), ControllerText.glyphWidth(font, mouseGlyph(true)));
+    }
+
     public static int keyWidth(Modifier modifier) {
-        return switch (modifier) {
-            case SHIFT -> SHIFT_W + 2;
-            case CTRL -> CTRL_W + 2;
-            case NONE -> 0;
-        };
+        if (modifier == Modifier.NONE) return 0;
+        if (glyphs()) return ControllerText.glyphWidth(Minecraft.getInstance().font, keyGlyph(modifier)) + 2;
+        return modifier == Modifier.SHIFT ? SHIFT_W + 2 : CTRL_W + 2;
     }
 
     public static void drawIcons(GuiGraphicsExtractor graphics, int x, int y, boolean right, Modifier modifier) {
         int mouseX = x + keyWidth(modifier);
+        if (glyphs()) {
+            Font font = Minecraft.getInstance().font;
+            int textY = y + (MOUSE_H - 8) / 2;
+            ControllerText.drawGlyph(graphics, font, mouseGlyph(right), mouseX, textY, 0xFFFFFFFF, false);
+            if (modifier != Modifier.NONE) ControllerText.drawGlyph(graphics, font, keyGlyph(modifier), x, textY, 0xFFFFFFFF, false);
+            return;
+        }
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, right ? MOUSE_RIGHT : MOUSE_LEFT, mouseX, y, MOUSE_W, MOUSE_H);
         int keyY = y + (MOUSE_H - KEY_H) / 2;
         switch (modifier) {

@@ -56,8 +56,8 @@ public class CarryTracker {
         final String target;
         final Pattern bossPattern;
         final Pattern namePattern;
-        final int amount;
-        final BigDecimal price;
+        int amount;
+        BigDecimal price;
         int completed = 0;
         boolean bossSeen = false;
         int missingTicks = 0;
@@ -305,6 +305,42 @@ public class CarryTracker {
             return;
         }
         ModFunctions.sendSystemMessage("§aAdjusted carry for " + carry.target + " (" + carry.completed + "/" + carry.amount + ")", false);
+    }
+
+    public static void setAmount(String username, int amount) {
+        Carry carry = carries.get(key(username));
+        if (carry == null) {
+            ModFunctions.sendSystemMessage("§cYou aren't carrying " + username + ".", false);
+            return;
+        }
+
+        carry.amount = amount;
+        if (carry.completed >= carry.amount) {
+            carry.completed = carry.amount;
+            finishCarry(Minecraft.getInstance(), carry);
+            carries.remove(key(carry.target));
+            return;
+        }
+        ModFunctions.sendSystemMessage("§aCarry for " + carry.target + " is now " + carry.completed + "/" + carry.amount
+                + " (" + formatCoins(carry.total()) + " total)", false);
+    }
+
+    public static void setPrice(String username, String priceInput) {
+        Carry carry = carries.get(key(username));
+        if (carry == null) {
+            ModFunctions.sendSystemMessage("§cYou aren't carrying " + username + ".", false);
+            return;
+        }
+
+        BigDecimal parsed = parsePrice(priceInput);
+        if (parsed == null) {
+            ModFunctions.sendSystemMessage("§cInvalid price: " + priceInput + " (examples: 26k, 1.2m, 1,2m, 1,200,000)", false);
+            return;
+        }
+
+        carry.price = parsed;
+        ModFunctions.sendSystemMessage("§aCarry for " + carry.target + " is now " + formatCoins(parsed) + " each ("
+                + formatCoins(carry.total()) + " total)", false);
     }
 
     private static boolean completeCarry(Minecraft client, Carry carry) {

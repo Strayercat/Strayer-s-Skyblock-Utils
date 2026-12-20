@@ -235,7 +235,7 @@ public class ClothConfigHandler {
         hud.addEntry(hudToggle(eb, "SSU HUD", ModConfig.INSTANCE.hudEnabled, true, "The main SSU HUD shown while holding the HUD key", v -> ModConfig.INSTANCE.hudEnabled = v));
         hud.addEntry(hudToggle(eb, "Custom Sidebar", ModConfig.INSTANCE.customSidebar, false, "Replace the vanilla scoreboard (sidebar) with SSU's", v -> ModConfig.INSTANCE.customSidebar = v));
         hud.addEntry(hudToggle(eb, "Slayer Tracker HUD", ModConfig.INSTANCE.slayerTrackerHud, true, "Your current slayer with session kills, kill times and XP", v -> ModConfig.INSTANCE.slayerTrackerHud = v));
-        hud.addEntry(hudToggle(eb, "Carry Tracker HUD", ModConfig.INSTANCE.carryTrackerHud, true, "Progress of the slayer carries started with /ssu carry", v -> ModConfig.INSTANCE.carryTrackerHud = v));
+        hud.addEntry(hudToggle(eb, "Carry Tracker HUD", ModConfig.INSTANCE.carryTrackerHud, true, "Progress of the slayer carries started with /ssu carry start", v -> ModConfig.INSTANCE.carryTrackerHud = v));
         hud.addEntry(hudToggle(eb, "Bestiary HUD", ModConfig.INSTANCE.bestiaryHud, true, "Tracks your bestiary kills and shows the last mobs you killed", v -> ModConfig.INSTANCE.bestiaryHud = v));
         hud.addEntry(hudToggle(eb, "Recipe HUD", ModConfig.INSTANCE.recipeHud, true, "Press the Pin Recipe key (default R) on a recipe's Supercraft button or result to pin or unpin it. Hold the key + Left/Right Arrow to switch recipes, the key + Delete to unpin the shown one, or use /ssu recipes remove [item]", v -> ModConfig.INSTANCE.recipeHud = v));
         hud.addEntry(hudToggle(eb, "Stash HUD", ModConfig.INSTANCE.stashHud, false, "How much is in your item and material stash, hides the stash reminders from chat", v -> ModConfig.INSTANCE.stashHud = v));
@@ -248,6 +248,7 @@ public class ClothConfigHandler {
                 .addButton(Component.literal("Edit Buttons"), 120, CustomEntry.Alignment.LEFT, () ->
                                 ScreenOpener.openNextTick(ButtonEditScreen::new)
                         , Component.literal("Change the inventory buttons' icons, names, actions and per-location sets")));
+
     }
 
     private static AbstractConfigListEntry<Boolean> hudToggle(ConfigEntryBuilder eb, String name, boolean value, boolean defaultValue, String tooltip, Consumer<Boolean> save) {

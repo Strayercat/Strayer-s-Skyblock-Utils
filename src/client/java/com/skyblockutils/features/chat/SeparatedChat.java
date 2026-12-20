@@ -12,7 +12,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 public class SeparatedChat {
-    public static final MessageFeed FEED = new MessageFeed(300, () -> ModConfig.INSTANCE.systemDuplicateCounter);
+    public static final MessageFeed FEED = new MessageFeed(() -> ModConfig.INSTANCE.systemMessageHistory, () -> ModConfig.INSTANCE.systemDuplicateCounter);
     private static final Pattern USER_SENT_MESSAGE_PATTERN = Pattern.compile("^\\[\\d{1,4}] .+?: .*$");
     private static final Pattern USER_SHOW_PATTERN = Pattern.compile(".+? (?:is holding|is wearing|is friends with a|has) \\[.+]$");
     private static final Pattern LEVEL_PREFIX_PATTERN = Pattern.compile("^\\[\\d{1,4}] .+");

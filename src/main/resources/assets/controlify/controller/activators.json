@@ -1,0 +1,63 @@
+{
+  "skyblockutils:click": "span",
+  "skyblockutils:right_click": "span",
+  "skyblockutils:shift": {
+    "type": "span",
+    "pulse_on_start": false
+  },
+  "skyblockutils:ctrl": {
+    "type": "span",
+    "pulse_on_start": false
+  },
+  "skyblockutils:scroll_up": "continuous",
+  "skyblockutils:scroll_down": "continuous",
+  "skyblockutils:notifications": {
+    "type": "pulse",
+    "gesture": "tap"
+  },
+  "skyblockutils:notification_up": {
+    "type": "pulse_repeat_latch",
+    "source_latch": "span",
+    "initial_delay_ms": 500,
+    "repeat_delay_ms": 150
+  },
+  "skyblockutils:notification_down": {
+    "type": "pulse_repeat_latch",
+    "source_latch": "span",
+    "initial_delay_ms": 500,
+    "repeat_delay_ms": 150
+  },
+  "skyblockutils:notification_previous": "pulse",
+  "skyblockutils:notification_next": "pulse",
+  "skyblockutils:notification_confirm": "pulse",
+  "skyblockutils:notification_back": "pulse",
+  "skyblockutils:keyboard": "pulse",
+  "skyblockutils:item_wiki": {
+    "type": "pulse",
+    "gesture": "tap"
+  },
+  "skyblockutils:item_cofl": {
+    "type": "pulse",
+    "gesture": "tap"
+  },
+  "skyblockutils:item_pin_recipe": {
+    "type": "pulse",
+    "gesture": "tap"
+  },
+  "skyblockutils:item_copy_icon": {
+    "type": "pulse",
+    "gesture": "tap"
+  },
+  "skyblockutils:open_hud_editor": {
+    "type": "pulse",
+    "gesture": "tap"
+  },
+  "skyblockutils:open_button_editor": {
+    "type": "pulse",
+    "gesture": "tap"
+  },
+  "skyblockutils:open_settings": {
+    "type": "pulse",
+    "gesture": "tap"
+  }
+}

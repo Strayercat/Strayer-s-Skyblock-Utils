@@ -1,0 +1,10 @@
+{
+  "groups": {
+    "skyblockutils:ssu": [
+      "skyblockutils:notification",
+      "skyblockutils:party_invite",
+      "skyblockutils:carry_done",
+      "skyblockutils:push_to_talk"
+    ]
+  }
+}

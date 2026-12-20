@@ -33,6 +33,7 @@ public final class NameplateRenderer {
     private static final float PX = 4.0F;
     private static final float PRISMATIC_HUE_PER_UNIT = 0.008F;
     private static final float PRISMATIC_STEP = 4.0F;
+    private static final int ALPHA = 0xD0;
 
     private static final float Z_SUB = -0.9F;
     private static final float Z_SUB_TRIM = -0.75F;
@@ -220,7 +221,7 @@ public final class NameplateRenderer {
         }
 
         int at(float x) {
-            return 0xFF000000 | (prismatic ? SSUIndicator.prismaticColor(x * PRISMATIC_HUE_PER_UNIT) : rgb);
+            return ALPHA << 24 | (prismatic ? SSUIndicator.prismaticColor(x * PRISMATIC_HUE_PER_UNIT) : rgb) & 0xFFFFFF;
         }
     }
 }

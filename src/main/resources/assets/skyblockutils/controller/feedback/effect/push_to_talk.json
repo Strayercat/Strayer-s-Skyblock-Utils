@@ -1,0 +1,25 @@
+{
+  "tracks": [
+    {
+      "band": "high",
+      "envelope": [
+        [
+          0,
+          0.25
+        ],
+        [
+          0.05,
+          0
+        ]
+      ],
+      "requires": "no_hd"
+    },
+    {
+      "click": {
+        "sharpness": 0.85
+      },
+      "level": 0.45,
+      "requires": "hd"
+    }
+  ]
+}

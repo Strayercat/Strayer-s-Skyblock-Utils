@@ -139,8 +139,13 @@ public class EmojiPicker {
         return SsuChatStyle.inputEnabled() ? 3 + SsuChatStyle.INPUT_PADDING : 3;
     }
 
+    private static int inputTop(int screenHeight) {
+        if (boundInput != null) return boundInput.getY();
+        return SsuChatStyle.inputEnabled() ? screenHeight - SsuChatStyle.INPUT_TEXT_FROM_BOTTOM : screenHeight - 12;
+    }
+
     private static int buttonY(int screenHeight) {
-        return SsuChatStyle.inputEnabled() ? screenHeight - 15 : screenHeight - 13;
+        return inputTop(screenHeight) - 1;
     }
 
     private static int panelTop(int screenHeight) {
@@ -148,7 +153,7 @@ public class EmojiPicker {
     }
 
     private static int panelBottom(int screenHeight) {
-        return SsuChatStyle.inputEnabled() ? screenHeight - 19 : screenHeight - 16;
+        return inputTop(screenHeight) - (SsuChatStyle.inputEnabled() ? 5 : 4);
     }
 
     private static int gridTop(int screenHeight) {

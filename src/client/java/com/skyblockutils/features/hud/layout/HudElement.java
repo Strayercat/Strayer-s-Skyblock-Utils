@@ -2,6 +2,8 @@ package com.skyblockutils.features.hud.layout;
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 
 public abstract class HudElement {
     public record Option(String key, String label, BooleanSupplier available, BooleanSupplier defaultValue, boolean global) {
@@ -16,6 +18,9 @@ public abstract class HudElement {
         public static Option global(String key, String label, BooleanSupplier defaultValue) {
             return new Option(key, label, () -> true, defaultValue, true);
         }
+    }
+
+    public record NumberSetting(String label, String unit, IntSupplier getter, IntConsumer setter, int min, int max, String warning) {
     }
 
     public final String id;
@@ -53,6 +58,10 @@ public abstract class HudElement {
     public abstract void render(HudContext ctx);
 
     public List<Option> options() {
+        return List.of();
+    }
+
+    public List<NumberSetting> numberSettings() {
         return List.of();
     }
 

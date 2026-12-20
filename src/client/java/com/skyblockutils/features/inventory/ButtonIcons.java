@@ -185,11 +185,6 @@ public final class ButtonIcons {
         return generation;
     }
 
-    static boolean hasItemModel(Identifier id) {
-        Map<Identifier, ItemModel> models = ((ModelManagerAccessor) Minecraft.getInstance().getModelManager()).getBakedItemStackModels();
-        return models != null && models.containsKey(id);
-    }
-
     static void checkReload() {
         Map<Identifier, ItemModel> models = ((ModelManagerAccessor) Minecraft.getInstance().getModelManager()).getBakedItemStackModels();
         if (models == lastModels) return;
@@ -209,8 +204,9 @@ public final class ButtonIcons {
             graphics.pose().pushMatrix();
             graphics.pose().translate(x, y);
             graphics.pose().scale(scale, scale);
-            int width = font.width(icon.glyph());
-            graphics.text(font, Component.literal(icon.glyph()), Math.round((9 - width) / 2f), 1, 0xFFFFFFFF, false);
+            Component glyph = EmojiRegistry.glyph(icon.glyph());
+            int width = font.width(glyph);
+            graphics.text(font, glyph, Math.round((9 - width) / 2f), 0, 0xFFFFFFFF, false);
             graphics.pose().popMatrix();
             return;
         }
