@@ -55,6 +55,10 @@ public abstract class HudElement {
 
     public abstract boolean isActive();
 
+    public int cornerRadius() {
+        return 5;
+    }
+
     public abstract void render(HudContext ctx);
 
     public List<Option> options() {

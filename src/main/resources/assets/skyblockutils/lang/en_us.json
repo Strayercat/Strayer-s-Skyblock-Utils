@@ -58,5 +58,9 @@
   "skyblockutils.guide.pin_recipe": "Pin recipe",
   "skyblockutils.guide.copy_icon": "Copy icon",
   "controlify.vibration_strength.skyblockutils.ssu": "Strayer's SkyBlock Utils",
-  "controlify.vibration_strength.skyblockutils.ssu.tooltip": "Notifications, party invites, finished carries and voice chat push to talk."
+  "controlify.vibration_strength.skyblockutils.ssu.tooltip": "Notifications, party invites, finished carries and voice chat push to talk.",
+  "controlify.action.skyblockutils.tooltip_left": "SSU Move Tooltip Left",
+  "controlify.action.skyblockutils.tooltip_left.desc": "Moves the hovered item's tooltip left, like Shift + scroll.",
+  "controlify.action.skyblockutils.tooltip_right": "SSU Move Tooltip Right",
+  "controlify.action.skyblockutils.tooltip_right.desc": "Moves the hovered item's tooltip right, like Shift + scroll."
 }

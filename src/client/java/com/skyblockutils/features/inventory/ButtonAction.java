@@ -2,11 +2,11 @@ package com.skyblockutils.features.inventory;
 
 import com.skyblockutils.ModCommands;
 import com.skyblockutils.ModFunctions;
-import com.skyblockutils.config.ClothConfigHandler;
+import com.skyblockutils.config.ConfigScreen;
 import com.skyblockutils.features.NpcFinder;
 import com.skyblockutils.features.browser.InGameBrowser;
 import com.skyblockutils.features.glowingPlayers.GlowingPlayers;
-import com.skyblockutils.features.glowingPlayers.GlowingPlayersGui;
+import com.skyblockutils.features.glowingPlayers.GlowingPlayersScreen;
 import com.skyblockutils.features.hud.layout.HudEditScreen;
 import com.skyblockutils.features.cofl.CoflLookup;
 import com.skyblockutils.features.dungeons.AutoRejoin;
@@ -147,9 +147,9 @@ public record ButtonAction(Type type, String value) {
                     else NpcFinder.handleCommand(npc);
                 }
                 case HUD -> ScreenOpener.openNextTick(HudEditScreen::new);
-                case CONFIG -> ScreenOpener.openNextTick(ClothConfigHandler::createConfigScreen);
+                case CONFIG -> ScreenOpener.openNextTick(ConfigScreen::create);
                 case BUTTONS -> ScreenOpener.openNextTick(ButtonEditScreen::new);
-                case GLOWING_PLAYERS -> ScreenOpener.openNextTick(GlowingPlayersGui::createConfigScreen);
+                case GLOWING_PLAYERS -> ScreenOpener.openNextTick(GlowingPlayersScreen::open);
                 case WAYPOINT_ADD -> ModCommands.addWaypointHere(args.get("name"), args.get("type"));
                 case WAYPOINT_REMOVE -> ModCommands.removeNearestWaypoint(feedback);
                 case WAYPOINT_CLEAR -> ModCommands.clearWaypoints(feedback);

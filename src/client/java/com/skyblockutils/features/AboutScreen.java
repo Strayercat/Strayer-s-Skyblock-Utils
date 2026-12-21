@@ -1,13 +1,10 @@
 package com.skyblockutils.features;
 
-import com.skyblockutils.config.ClothConfigHandler;
 import com.skyblockutils.config.ModConfig;
-import com.skyblockutils.mixin.client.ScreenInvoker;
 import com.skyblockutils.utils.GemColor;
 import com.skyblockutils.utils.ModStyle;
 import com.skyblockutils.utils.SSU;
 import com.skyblockutils.utils.SSUIndicator;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -23,8 +20,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class AboutScreen extends Screen {
-    private static final int INFO_BUTTON_SIZE = 20;
-    private static final int INFO_BUTTON_MARGIN = 2;
 
     private static final int MAX_PANEL_WIDTH = 300;
     private static final int SCREEN_MARGIN = 10;
@@ -69,16 +64,6 @@ public class AboutScreen extends Screen {
     public AboutScreen(Screen parent) {
         super(Component.literal("Strayer's Skyblock Utils"));
         this.parent = parent;
-    }
-
-    public static void registerInfoButton() {
-        ScreenEvents.AFTER_INIT.register((client, screen, width, _) -> {
-            if (!ClothConfigHandler.CONFIG_TITLE.equals(screen.getTitle().getString())) return;
-            Button button = Button.builder(Component.literal("ℹ"), _ -> client.setScreenAndShow(new AboutScreen(screen)))
-                    .bounds(width - INFO_BUTTON_SIZE - INFO_BUTTON_MARGIN, INFO_BUTTON_MARGIN, INFO_BUTTON_SIZE, INFO_BUTTON_SIZE)
-                    .build();
-            ((ScreenInvoker) screen).ssu$addRenderableWidget(button);
-        });
     }
 
     @Override

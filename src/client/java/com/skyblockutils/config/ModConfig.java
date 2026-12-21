@@ -12,6 +12,7 @@ import com.skyblockutils.features.chat.ChatFilterDefinitions;
 import com.skyblockutils.features.glowingPlayers.GlowingPlayers.GlowingPlayer;
 import com.skyblockutils.features.hud.layout.HudLayoutEntry;
 import com.skyblockutils.features.slayer.SlayerTracker;
+import com.skyblockutils.features.warp.Warps;
 import com.skyblockutils.utils.ModStyle;
 import java.io.IOException;
 import java.io.Reader;
@@ -36,6 +37,9 @@ public class ModConfig {
     public boolean browserInGame = true;
     public boolean wikiTooltipHint = true;
     public boolean coflTooltipHint = true;
+    public boolean tooltipScrolling = true;
+    public boolean controllerDetectNotice = true;
+    public int tooltipScale = 100;
     @SerializedName(value = "browserPreload", alternate = "wikiPreload")
     public boolean browserPreload = true;
     public boolean chatFiltersEnabled = true;
@@ -70,6 +74,9 @@ public class ModConfig {
     // HUD
     public boolean hudEnabled = true;
     public boolean inventoryButtons = true;
+    public boolean warpBar = true;
+    public float warpBarScale = 1f;
+    public List<String> warpBarButtons = new ArrayList<>(Warps.DEFAULTS);
     public boolean stashHud = false;
     public boolean recipeHud = true;
     public boolean bestiaryHudHideInCatacombs = true;
@@ -292,6 +299,11 @@ public class ModConfig {
         hudVisibility = visibility;
 
         defaults.chatFilters.forEach(chatFilters::putIfAbsent);
+
+        warpBarButtons.removeIf(id -> !Warps.exists(id));
+        java.util.Set<String> seenWarps = new java.util.LinkedHashSet<>();
+        warpBarButtons.removeIf(id -> !seenWarps.add(id));
+        warpBarScale = Math.clamp(warpBarScale, 0.5f, 2f);
 
         voiceInputVolume = Math.clamp(voiceInputVolume, 0, 500);
         voiceOutputVolume = Math.clamp(voiceOutputVolume, 0, 200);

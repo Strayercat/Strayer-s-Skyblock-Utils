@@ -248,8 +248,10 @@ public class OnScreenNotification {
         return notifications.isEmpty();
     }
 
+    public static final Object CONTROLLER_NOTICE = new Object();
+
     private static boolean hasAction(Notification notif) {
-        return notif.isPartyInvite() || notif.title.contains("Daily Reminder") || notif.title.contains("Boop");
+        return notif.isPartyInvite() || notif.title.contains("Daily Reminder") || notif.title.contains("Boop") || notif.metadata == CONTROLLER_NOTICE;
     }
 
     private static String actionLabel(Notification notif) {
@@ -257,6 +259,7 @@ public class OnScreenNotification {
         if (notif.isPartyInvite()) return "Join party";
         if (notif.title.contains("Daily Reminder")) return "Ignore for the day";
         if (notif.title.contains("Boop")) return "Party them";
+        if (notif.metadata == CONTROLLER_NOTICE) return "Don't show again";
         return null;
     }
 
@@ -344,6 +347,10 @@ public class OnScreenNotification {
         } else if (notif.title.contains("Boop")) {
             if (client.getConnection() == null) return;
             client.getConnection().sendCommand("party invite " + notif.inviter());
+            notifications.remove(notif);
+        } else if (notif.metadata == CONTROLLER_NOTICE) {
+            ModConfig.INSTANCE.controllerDetectNotice = false;
+            ModConfig.save();
             notifications.remove(notif);
         } else {
             notifications.remove(notif);

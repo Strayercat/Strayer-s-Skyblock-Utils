@@ -134,6 +134,7 @@ final class VoiceAudio {
         int smartStreak = 0;
         boolean smartOpen = false;
         boolean wasOpen = false;
+        boolean wasTestOpen = false;
         long lastLevelLog = 0;
         int duckHold = 0;
         float duckGain = 1f;
@@ -192,7 +193,9 @@ final class VoiceAudio {
                 case VOICE_ACTIVATION -> levelOpen && !pttDown;
                 case SMART -> smartOpen;
             };
-            if (VoiceChat.muted || VoiceChat.deafened) open = false;
+            boolean test = ModConfig.INSTANCE.voiceMicTest;
+            boolean testOpen = test && (mode == ModConfig.VoiceActivation.PUSH_TO_TALK || open);
+            if (test || VoiceChat.muted || VoiceChat.deafened) open = false;
 
             boolean speechy = speech < 0 || speech >= DUCK_SPEECH || (voiced >= DUCK_VOICING && speech >= DUCK_ONSET_SPEECH);
             if (speechy) duckHold = DUCK_HOLD_FRAMES;
@@ -211,6 +214,12 @@ final class VoiceAudio {
                         String.format("%.2f", speech), String.format("%.2f", voiced), duckTarget < 1f);
             }
 
+            if (testOpen) {
+                if (!wasTestOpen && mode != ModConfig.VoiceActivation.PUSH_TO_TALK) for (short[] frame : lookback) loop(frame);
+                loop(out);
+            }
+            wasTestOpen = testOpen;
+
             if (open && !wasOpen && mode != ModConfig.VoiceActivation.PUSH_TO_TALK) {
                 for (short[] frame : lookback) seq = sendFrame(encoder, frame, opus, packet, seq);
             }
@@ -227,7 +236,7 @@ final class VoiceAudio {
 
             transmitting = open;
             wasOpen = open;
-            if (open) {
+            if (open || testOpen) {
                 lookback.clear();
             } else {
                 lookback.addLast(pcm.clone());
@@ -239,11 +248,12 @@ final class VoiceAudio {
         denoiser.close();
     }
 
+    private void loop(short[] pcm) {
+        loopback.add(pcm.clone());
+        while (loopback.size() > LOOPBACK_MAX_FRAMES) loopback.poll();
+    }
+
     private int sendFrame(OpusEncoder encoder, short[] pcm, byte[] opus, byte[] packet, int seq) {
-        if (ModConfig.INSTANCE.voiceMicTest) {
-            loopback.add(pcm.clone());
-            while (loopback.size() > LOOPBACK_MAX_FRAMES) loopback.poll();
-        }
 
         int length;
         try {
@@ -311,7 +321,7 @@ final class VoiceAudio {
             }
 
             short[] self = loopback.poll();
-            if (self != null && ModConfig.INSTANCE.voiceMicTest && !deaf) {
+            if (self != null && ModConfig.INSTANCE.voiceMicTest) {
                 for (int i = 0; i < FRAME; i++) mix[i] += self[i];
             }
 

@@ -77,6 +77,11 @@ public class CustomSidebar {
         }
 
         @Override
+        public int cornerRadius() {
+            return CORNER_RADIUS;
+        }
+
+        @Override
         public void render(HudContext ctx) {
             renderSidebar(ctx);
         }

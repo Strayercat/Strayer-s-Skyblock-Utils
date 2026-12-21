@@ -69,6 +69,12 @@
     ],
     "skyblockutils:open_hud_editor": [],
     "skyblockutils:open_button_editor": [],
-    "skyblockutils:open_settings": []
+    "skyblockutils:open_settings": [],
+    "skyblockutils:tooltip_left": [
+      "controlify:axis/right_stick_left"
+    ],
+    "skyblockutils:tooltip_right": [
+      "controlify:axis/right_stick_right"
+    ]
   }
 }

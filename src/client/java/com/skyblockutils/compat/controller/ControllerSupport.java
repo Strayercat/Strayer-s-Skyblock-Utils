@@ -25,6 +25,8 @@ public final class ControllerSupport {
         Component glyph(Glyph glyph);
 
         void rumble(Rumble rumble);
+
+        float tooltipStick();
     }
 
     private static Bridge bridge;
@@ -40,6 +42,10 @@ public final class ControllerSupport {
         return bridge != null && bridge.active();
     }
 
+
+    public static float tooltipStick() {
+        return active() ? bridge.tooltipStick() : 0f;
+    }
 
     public static boolean shiftDown() {
         return Minecraft.getInstance().hasShiftDown() || bridge != null && bridge.shiftHeld();

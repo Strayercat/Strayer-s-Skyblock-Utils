@@ -17,6 +17,7 @@
     "EntityTrackerUpdateMixin",
     "GameRendererMixin",
     "GuiGraphicsExtractorMixin",
+    "GuiGraphicsTooltipMixin",
     "InventoryScreenMixin",
     "LocalPlayerMixin",
     "MCEFBrowserImplMixin",
@@ -24,8 +25,8 @@
     "MouseHandlerInvoker",
     "MouseMixin",
     "NameTagFeatureRendererMixin",
+    "PictureInPictureRendererMixin",
     "RenderTypeFeatureRendererInvoker",
-    "ScreenInvoker",
     "SkullBlockEntityAccessor",
     "SlotMixin",
     "WorldTimeMixin"

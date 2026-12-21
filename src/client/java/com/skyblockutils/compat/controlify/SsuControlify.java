@@ -4,7 +4,7 @@ import com.skyblockutils.ModKeyBindings;
 import com.skyblockutils.StrayersSkyblockUtilsClient;
 import com.skyblockutils.compat.controller.ControllerScreen;
 import com.skyblockutils.compat.controller.ControllerSupport;
-import com.skyblockutils.config.ClothConfigHandler;
+import com.skyblockutils.config.ConfigScreen;
 import com.skyblockutils.features.browser.BrowserScreen;
 import com.skyblockutils.features.cofl.CoflLookup;
 import com.skyblockutils.features.hud.RecipeHud;
@@ -12,6 +12,7 @@ import com.skyblockutils.features.hud.layout.HudEditScreen;
 import com.skyblockutils.features.inventory.ButtonEditScreen;
 import com.skyblockutils.features.inventory.HoveredSlot;
 import com.skyblockutils.features.inventory.InventoryButtons;
+import com.skyblockutils.features.warp.WarpBar;
 import com.skyblockutils.features.inventory.SlotActions;
 import com.skyblockutils.features.wiki.WikiLookup;
 import com.skyblockutils.utils.OnScreenNotification;
@@ -39,6 +40,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
+import com.skyblockutils.features.tooltip.TooltipScroll;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -47,6 +49,7 @@ public final class SsuControlify implements ControlifyEntrypoint {
     static final Identifier POINTER_LAYER = SSU.id("pointer");
     static final Identifier NOTIFICATION_LAYER = SSU.id("notification_menu");
     static final Identifier SLOT_LAYER = SSU.id("hovered_item");
+    static final Identifier TOOLTIP_LAYER = SSU.id("tooltip");
     private static final Component CATEGORY = Component.translatable("skyblockutils.controlify.category");
     private static final Identifier VMOUSE_MOVE = Identifier.fromNamespaceAndPath("controlify", "vmouse_move_up");
     private static final Identifier VMOUSE_SNAP = Identifier.fromNamespaceAndPath("controlify", "vmouse_snap_up");
@@ -74,6 +77,8 @@ public final class SsuControlify implements ControlifyEntrypoint {
     static ActionAccessor SLOT_COFL;
     static ActionAccessor SLOT_PIN_RECIPE;
     static ActionAccessor SLOT_COPY_ICON;
+    static ActionAccessor TOOLTIP_LEFT;
+    static ActionAccessor TOOLTIP_RIGHT;
     static ActionAccessor OPEN_HUD_EDITOR;
     static ActionAccessor OPEN_BUTTON_EDITOR;
     static ActionAccessor OPEN_SETTINGS;
@@ -90,6 +95,12 @@ public final class SsuControlify implements ControlifyEntrypoint {
             layers.layer(SLOT_LAYER)
                     .mode(ActionLayerMode.OVERLAY)
                     .activeWhen(minecraft -> hoveredItemSlot(minecraft.gui.screen()) != null)
+                    .requires(BuiltinActionLayers.CONTAINER)
+                    .above(BuiltinActionLayers.V_MOUSE_CURSOR)
+                    .register();
+            layers.layer(TOOLTIP_LAYER)
+                    .mode(ActionLayerMode.OVERLAY)
+                    .activeWhen(minecraft -> TooltipScroll.enabled() && hoveredItemSlot(minecraft.gui.screen()) != null)
                     .requires(BuiltinActionLayers.CONTAINER)
                     .above(BuiltinActionLayers.V_MOUSE_CURSOR)
                     .register();
@@ -120,6 +131,8 @@ public final class SsuControlify implements ControlifyEntrypoint {
             SLOT_COFL = register(registry, "item_cofl", SLOT_LAYER);
             SLOT_PIN_RECIPE = register(registry, "item_pin_recipe", SLOT_LAYER);
             SLOT_COPY_ICON = register(registry, "item_copy_icon", SLOT_LAYER);
+            TOOLTIP_LEFT = register(registry, "tooltip_left", TOOLTIP_LAYER);
+            TOOLTIP_RIGHT = register(registry, "tooltip_right", TOOLTIP_LAYER);
             OPEN_HUD_EDITOR = register(registry, "open_hud_editor", BuiltinActionLayers.IN_GAME);
             OPEN_BUTTON_EDITOR = register(registry, "open_button_editor", BuiltinActionLayers.IN_GAME);
             OPEN_SETTINGS = register(registry, "open_settings", BuiltinActionLayers.IN_GAME);
@@ -165,8 +178,9 @@ public final class SsuControlify implements ControlifyEntrypoint {
 
     static boolean pointerActive(Screen screen) {
         if (screen instanceof ControllerScreen) return true;
-        if (!(screen instanceof InventoryScreen) || !InventoryButtons.active()) return false;
         Minecraft minecraft = Minecraft.getInstance();
+        if (WarpBar.hovered(guiX(minecraft), guiY(minecraft))) return true;
+        if (!(screen instanceof InventoryScreen) || !InventoryButtons.active()) return false;
         return InventoryButtons.panelHovered(guiX(minecraft), guiY(minecraft));
     }
 
@@ -215,7 +229,7 @@ public final class SsuControlify implements ControlifyEntrypoint {
 
         if (pulsed(OPEN_HUD_EDITOR, controller)) ScreenOpener.openNextTick(HudEditScreen::new);
         if (pulsed(OPEN_BUTTON_EDITOR, controller)) ScreenOpener.openNextTick(ButtonEditScreen::new);
-        if (pulsed(OPEN_SETTINGS, controller)) ScreenOpener.openNextTick(ClothConfigHandler::createConfigScreen);
+        if (pulsed(OPEN_SETTINGS, controller)) ScreenOpener.openNextTick(ConfigScreen::create);
 
         Screen screen = minecraft.gui.screen();
         Slot slot = hoveredItemSlot(screen);
@@ -285,6 +299,12 @@ public final class SsuControlify implements ControlifyEntrypoint {
                 case CARRY_DONE -> CARRY_DONE_RUMBLE.fire();
                 case PUSH_TO_TALK -> PUSH_TO_TALK_RUMBLE.fire();
             }
+        }
+
+        @Override
+        public float tooltipStick() {
+            Controller controller = controller();
+            return controller == null ? 0f : continuous(controller, TOOLTIP_RIGHT) - continuous(controller, TOOLTIP_LEFT);
         }
     }
 }

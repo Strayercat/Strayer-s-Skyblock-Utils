@@ -3,6 +3,7 @@ package com.skyblockutils.mixin.client;
 import com.skyblockutils.ModKeyBindings;
 import com.skyblockutils.features.hud.MessageHud;
 import com.skyblockutils.features.hud.ScreenshotManager;
+import com.skyblockutils.features.tooltip.TooltipScroll;
 import com.skyblockutils.utils.OnScreenNotification;
 import com.skyblockutils.utils.ZoomState;
 import net.minecraft.client.Minecraft;
@@ -41,6 +42,11 @@ public class MouseMixin {
     @Inject(at = @At("HEAD"), method = "onScroll", cancellable = true)
     private void onScroll(long handle, double xoffset, double yoffset, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
+
+        if (client.gui.screen() != null && TooltipScroll.scroll(xoffset, yoffset)) {
+            ci.cancel();
+            return;
+        }
 
         if (MessageHud.scrollAny(yoffset)) {
             ci.cancel();

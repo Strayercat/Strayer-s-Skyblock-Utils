@@ -39,7 +39,7 @@
     "minecraft": "~26.2",
     "java": ">=25",
     "fabric-api": "*",
-    "cloth-config2": ">=26.2.155"
+    "yet_another_config_lib_v3": ">=3.9.7"
   },
   "breaks": {
     "controlify": "<4.0.0-"

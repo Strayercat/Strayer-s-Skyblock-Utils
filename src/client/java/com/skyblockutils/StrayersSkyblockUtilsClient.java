@@ -1,9 +1,10 @@
 package com.skyblockutils;
 
+import com.skyblockutils.compat.controller.ControllerDetector;
+import com.skyblockutils.config.ConfigScreen;
 import com.skyblockutils.features.inventory.ButtonLayout;
 import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.features.*;
-import com.skyblockutils.features.AboutScreen;
 import com.skyblockutils.features.chat.ChatCommands;
 import com.skyblockutils.features.chat.ChatFilter;
 import com.skyblockutils.features.chat.ChatModifications;
@@ -89,10 +90,10 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
         HypixelApi.init();
         GuiBlocker.init();
         BestiaryHud.register();
+        ConfigScreen.registerMicTestReset();
         WikiLookup.register();
         CoflLookup.register();
         RecipeHud.register();
-        AboutScreen.registerInfoButton();
         DailyReminders.init();
         F7VoidLava.register();
         ObviousGemstones.register();
@@ -127,6 +128,7 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             OnScreenNotification.tick();
+            ControllerDetector.tick();
             ObviousGemstones.tick(client);
             CustomBreakingAnimation.tick();
             ScreenOpener.tick();

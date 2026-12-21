@@ -13,14 +13,14 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
-import com.skyblockutils.config.ClothConfigHandler;
+import com.skyblockutils.config.ConfigScreen;
 import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.features.CustomWaypoints;
 import com.skyblockutils.features.DailyReminders;
 import com.skyblockutils.features.NpcFinder;
 import com.skyblockutils.features.dungeons.AutoRejoin;
 import com.skyblockutils.features.glowingPlayers.GlowingPlayers;
-import com.skyblockutils.features.glowingPlayers.GlowingPlayersGui;
+import com.skyblockutils.features.glowingPlayers.GlowingPlayersScreen;
 import com.skyblockutils.features.guild.GuildListParser;
 import com.skyblockutils.features.hud.BestiaryHud;
 import com.skyblockutils.features.hud.RecipeHud;
@@ -75,7 +75,7 @@ public class ModCommands {
                 .then(carry())
                 .then(slayer())
                 .then(ClientCommands.literal("hud").executes(run(() -> ScreenOpener.openNextTick(HudEditScreen::new))))
-                .then(ClientCommands.literal("config").executes(run(() -> ScreenOpener.openNextTick(ClothConfigHandler::createConfigScreen))))
+                .then(ClientCommands.literal("config").executes(run(() -> ScreenOpener.openNextTick(ConfigScreen::create))))
                 .then(ClientCommands.literal("buttons").executes(run(() -> ScreenOpener.openNextTick(ButtonEditScreen::new)))
                         .then(ClientCommands.literal("reset")
                                 .executes(run(context -> context.getSource().sendFeedback(Component.literal(
@@ -308,7 +308,7 @@ public class ModCommands {
                                 .executes(run(context -> GlowingPlayers.remove(StringArgumentType.getString(context, "username"), false)))))
                 .then(ClientCommands.literal("clear").executes(run(ModCommands::clearGlowingPlayers)))
                 .then(ClientCommands.literal("list").executes(run(ModCommands::listGlowingPlayers)))
-                .then(ClientCommands.literal("gui").executes(run(() -> ScreenOpener.openNextTick(GlowingPlayersGui::createConfigScreen))));
+                .then(ClientCommands.literal("gui").executes(run(() -> ScreenOpener.openNextTick(GlowingPlayersScreen::open))));
     }
 
     public static void addGlowingPlayer(String username, String colorName) {

@@ -70,16 +70,21 @@ public final class VoiceChat {
 
         if (!ModConfig.INSTANCE.voiceChatEnabled) {
             if (running) shutdown(true);
+            updateAudio();
             return;
         }
 
         if (client.player == null) {
             if (running) shutdown(false);
+            updateAudio();
             return;
         }
 
         if (!running) startup();
-        if (!network.isOpen()) return;
+        if (!network.isOpen()) {
+            updateAudio();
+            return;
+        }
 
         handleKeys();
         handleRegistration(now);

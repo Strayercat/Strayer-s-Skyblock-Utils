@@ -1,6 +1,7 @@
 package com.skyblockutils.features.hud.layout;
 
 import com.skyblockutils.config.ModConfig;
+import com.skyblockutils.utils.RoundedRect;
 import com.skyblockutils.features.hud.BestiaryHud;
 import com.skyblockutils.features.hud.CustomSidebar;
 import com.skyblockutils.features.hud.RecipeHud;
@@ -458,6 +459,20 @@ public final class HudManager {
     public static void render(HudElement element, GuiGraphicsExtractor graphics) {
         if (isEditing() || !isShowing(element)) return;
         draw(element, graphics, false);
+    }
+
+    public static void drawBehind(HudElement element, GuiGraphicsExtractor graphics, int dim) {
+        Bounds bounds = bounds(element, false);
+        graphics.pose().pushMatrix();
+        try {
+            graphics.pose().translate(bounds.x(), bounds.y());
+            graphics.pose().scale(bounds.scale(), bounds.scale());
+            element.render(new HudContext(graphics, element, bounds, false));
+            RoundedRect.panel(graphics, 0, 0, bounds.width(), bounds.height(), element.cornerRadius(), dim, 0,
+                    RoundedRect.edgesOf(graphics, 0, 0, bounds.width(), bounds.height()));
+        } finally {
+            graphics.pose().popMatrix();
+        }
     }
 
     public static Bounds draw(HudElement element, GuiGraphicsExtractor graphics, boolean preview) {

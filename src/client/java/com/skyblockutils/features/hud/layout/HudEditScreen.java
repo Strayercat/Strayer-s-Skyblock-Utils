@@ -5,6 +5,8 @@ import com.skyblockutils.compat.controller.ControllerScreen;
 import com.skyblockutils.compat.controller.ControllerSupport;
 import com.skyblockutils.compat.controller.ControllerSupport.Glyph;
 import com.skyblockutils.config.ModConfig;
+import com.skyblockutils.features.warp.WarpBar;
+import com.skyblockutils.features.warp.Warps;
 import com.skyblockutils.utils.ModStyle;
 import com.skyblockutils.utils.OnScreenNotification;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -12,8 +14,10 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,7 +56,7 @@ public class HudEditScreen extends Screen implements ControllerScreen {
             "Scroll: scale  •  Shift + scroll: fine scale  •  Double click: auto width",
             "Drag next to another HUD to stick them together  •  Hold Shift to move freely",
             "Right click a HUD: options  •  Middle click a HUD: hide it here",
-            "Right click empty space: bring back hidden HUDs, notification scale"
+            "Right click empty space: bring back hidden HUDs, notification & warp bar scale"
     };
 
     private static final String LOCATION_HELP = "Each location has its own layout. HUDs you haven't changed there use All Locations.";
@@ -60,9 +64,9 @@ public class HudEditScreen extends Screen implements ControllerScreen {
     private record Slider(DoubleSupplier getter, DoubleConsumer setter, DoubleFunction<String> format) {
     }
 
-    private record MenuItem(String label, Runnable action, boolean enabled, Slider slider) {
+    private record MenuItem(String label, Runnable action, boolean enabled, Slider slider, List<MenuItem> submenu) {
         MenuItem(String label, Runnable action, boolean enabled) {
-            this(label, action, enabled, null);
+            this(label, action, enabled, null, null);
         }
 
         static MenuItem separator() {
@@ -74,7 +78,11 @@ public class HudEditScreen extends Screen implements ControllerScreen {
         }
 
         static MenuItem slider(String label, DoubleSupplier getter, DoubleConsumer setter, DoubleFunction<String> format) {
-            return new MenuItem(label, null, true, new Slider(getter, setter, format));
+            return new MenuItem(label, null, true, new Slider(getter, setter, format), null);
+        }
+
+        static MenuItem submenu(List<MenuItem> children) {
+            return new MenuItem("Location", null, true, null, children);
         }
 
         boolean isSeparator() {
@@ -83,6 +91,10 @@ public class HudEditScreen extends Screen implements ControllerScreen {
 
         boolean isSlider() {
             return slider != null;
+        }
+
+        boolean hasSubmenu() {
+            return submenu != null;
         }
     }
 
@@ -118,13 +130,32 @@ public class HudEditScreen extends Screen implements ControllerScreen {
     private MenuItem draggingSlider;
     private boolean notificationPreview;
 
+    private boolean warpEdit;
+    private boolean draggingWarpScale;
+    private Button doneButton;
+
+    private List<MenuItem> submenuItems;
+    private int submenuOwnerIndex = -1;
+    private int submenuX;
+    private int submenuY;
+    private int submenuWidth;
+    private double submenuScroll;
+
     private Object carryKey;
     private double carry;
+
+    private boolean startWarpEdit;
 
     public HudEditScreen(Screen parent) {
         super(Component.literal("SSU HUD Editor"));
         this.parent = parent;
         HudManager.setEditLocation(HudManager.currentLocation());
+    }
+
+    public static Screen warpEditor(Screen parent) {
+        HudEditScreen screen = new HudEditScreen(parent);
+        screen.startWarpEdit = true;
+        return screen;
     }
 
     @Override
@@ -140,8 +171,17 @@ public class HudEditScreen extends Screen implements ControllerScreen {
                 .bounds(x, y, DROPDOWN_WIDTH, BUTTON_HEIGHT).build());
         resetButton = this.addRenderableWidget(Button.builder(Component.empty(), _ -> HudManager.resetAll())
                 .bounds(x + DROPDOWN_WIDTH + 4, y, SMALL_BUTTON_WIDTH, BUTTON_HEIGHT).build());
-        this.addRenderableWidget(Button.builder(Component.literal("Done"), _ -> this.onClose())
+        doneButton = this.addRenderableWidget(Button.builder(Component.literal("Done"), _ -> this.onClose())
                 .bounds(x + DROPDOWN_WIDTH + SMALL_BUTTON_WIDTH + 8, y, SMALL_BUTTON_WIDTH, BUTTON_HEIGHT).build());
+        if (startWarpEdit) {
+            startWarpEdit = false;
+            enterWarpEdit();
+        }
+        if (warpEdit) {
+            locationButton.visible = false;
+            resetButton.visible = false;
+            doneButton.visible = false;
+        }
         updateLabels();
     }
 
@@ -249,6 +289,7 @@ public class HudEditScreen extends Screen implements ControllerScreen {
 
     private void openMenu(String title, List<MenuItem> items, double mouseX, double mouseY) {
         notificationPreview = false;
+        closeSubmenu();
         dropdownOpen = false;
         updateLabels();
         menuTitle = title;
@@ -277,13 +318,24 @@ public class HudEditScreen extends Screen implements ControllerScreen {
 
     private void closeMenu() {
         notificationPreview = false;
+        closeSubmenu();
         menuItems = null;
         menuTitle = null;
         draggingSlider = null;
     }
 
+    private void closeSubmenu() {
+        submenuItems = null;
+        submenuOwnerIndex = -1;
+        submenuScroll = 0;
+    }
+
     private boolean menuOpen() {
         return menuItems != null;
+    }
+
+    private boolean submenuOpen() {
+        return submenuItems != null;
     }
 
     private int itemHeight(MenuItem item) {
@@ -379,8 +431,10 @@ public class HudEditScreen extends Screen implements ControllerScreen {
                 } else if (item.isSlider()) {
                     drawSlider(graphics, item, y, itemRight, accent);
                 } else {
-                    if (item == hovered && item.enabled()) graphics.fill(menuX + 1, y, itemRight - 1, y + ROW, HOVER_COLOR);
+                    boolean hot = (item == hovered || (item.hasSubmenu() && menuItems.indexOf(item) == submenuOwnerIndex)) && item.enabled();
+                    if (hot) graphics.fill(menuX + 1, y, itemRight - 1, y + ROW, HOVER_COLOR);
                     graphics.text(this.font, item.label(), menuX + 6, y + 2, item.enabled() ? 0xFFFFFFFF : DISABLED_COLOR, true);
+                    if (item.hasSubmenu()) graphics.text(this.font, "▶", itemRight - 10, y + 2, item.enabled() ? accent : DISABLED_COLOR, true);
                 }
             }
             y += h;
@@ -393,6 +447,90 @@ public class HudEditScreen extends Screen implements ControllerScreen {
             int thumbY = top + (int) Math.round((visible - thumbHeight) * menuScroll / maxScroll);
             graphics.fill(right - 4, top, right - 2, top + visible, 0x30FFFFFF);
             graphics.fill(right - 4, thumbY, right - 2, thumbY + thumbHeight, 0xA0FFFFFF);
+        }
+    }
+
+    private int submenuOwnerScreenY() {
+        int top = menuY + MENU_HEADER;
+        int y = top - (int) Math.round(menuScroll);
+        for (int i = 0; i < menuItems.size(); i++) {
+            if (i == submenuOwnerIndex) return y;
+            y += itemHeight(menuItems.get(i));
+        }
+        return top;
+    }
+
+    private int submenuVisibleHeight() {
+        int max = Math.max(ROW, (int) (this.height * MENU_MAX_HEIGHT));
+        return Math.min(submenuItems.size() * ROW, max);
+    }
+
+    private int submenuMaxScroll() {
+        return Math.max(0, submenuItems.size() * ROW - submenuVisibleHeight());
+    }
+
+    private boolean overSubmenu(double mouseX, double mouseY) {
+        return submenuOpen() && mouseX >= submenuX && mouseX < submenuX + submenuWidth
+                && mouseY >= submenuY && mouseY < submenuY + submenuVisibleHeight();
+    }
+
+    private MenuItem submenuItemAt(double mouseX, double mouseY) {
+        if (!overSubmenu(mouseX, mouseY)) return null;
+        int index = (int) ((mouseY - submenuY + Math.round(submenuScroll)) / ROW);
+        return index >= 0 && index < submenuItems.size() ? submenuItems.get(index) : null;
+    }
+
+    private void updateSubmenu(double mouseX, double mouseY) {
+        if (!menuOpen()) {
+            closeSubmenu();
+            return;
+        }
+        MenuItem hovered = menuItemAt(mouseX, mouseY);
+        if (hovered != null && hovered.hasSubmenu()) {
+            int index = menuItems.indexOf(hovered);
+            if (index != submenuOwnerIndex) openSubmenu(index);
+        } else if (submenuOpen() && !overSubmenu(mouseX, mouseY)) {
+            closeSubmenu();
+        }
+    }
+
+    private void openSubmenu(int ownerIndex) {
+        submenuOwnerIndex = ownerIndex;
+        submenuItems = menuItems.get(ownerIndex).submenu();
+        submenuScroll = 0;
+        int width = 0;
+        for (MenuItem item : submenuItems) width = Math.max(width, this.font.width(item.label()));
+        submenuWidth = width + 12 + SCROLLBAR_SPACE;
+        submenuX = menuX + menuWidth;
+        if (submenuX + submenuWidth > this.width - 2) submenuX = menuX - submenuWidth;
+        submenuX = Mth.clamp(submenuX, 2, Math.max(2, this.width - submenuWidth - 2));
+        submenuY = Mth.clamp(submenuOwnerScreenY(), 2, Math.max(2, this.height - submenuVisibleHeight() - 2));
+    }
+
+    private void drawSubmenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int accent) {
+        int x = submenuX;
+        int w = submenuWidth;
+        int vis = submenuVisibleHeight();
+        int maxScroll = submenuMaxScroll();
+        int itemRight = maxScroll > 0 ? x + w - SCROLLBAR_SPACE : x + w;
+        graphics.fill(x, submenuY, x + w, submenuY + vis, PANEL_COLOR);
+        outlineRect(graphics, x, submenuY, x + w, submenuY + vis, accent);
+        graphics.enableScissor(x + 1, submenuY, x + w - 1, submenuY + vis);
+        int y = submenuY - (int) Math.round(submenuScroll);
+        MenuItem hovered = submenuItemAt(mouseX, mouseY);
+        for (MenuItem item : submenuItems) {
+            if (y + ROW > submenuY && y < submenuY + vis) {
+                if (item == hovered && item.enabled()) graphics.fill(x + 1, y, itemRight - 1, y + ROW, HOVER_COLOR);
+                graphics.text(this.font, item.label(), x + 6, y + 2, item.enabled() ? 0xFFFFFFFF : DISABLED_COLOR, true);
+            }
+            y += ROW;
+        }
+        graphics.disableScissor();
+        if (maxScroll > 0) {
+            int thumbHeight = Math.max(6, vis * vis / (submenuItems.size() * ROW));
+            int thumbY = submenuY + (int) Math.round((vis - thumbHeight) * submenuScroll / maxScroll);
+            graphics.fill(x + w - 4, submenuY, x + w - 2, submenuY + vis, 0x30FFFFFF);
+            graphics.fill(x + w - 4, thumbY, x + w - 2, thumbY + thumbHeight, 0xA0FFFFFF);
         }
     }
 
@@ -482,8 +620,106 @@ public class HudEditScreen extends Screen implements ControllerScreen {
                 value -> ModConfig.INSTANCE.notificationScale = sliderToNotificationScale(value),
                 value -> Math.round(sliderToNotificationScale(value) * 100) + "%"));
         items.add(new MenuItem("Reset notification scale", () -> ModConfig.INSTANCE.notificationScale = 1f, OnScreenNotification.scale() != 1f));
+        if (ModConfig.INSTANCE.warpBar) {
+            items.add(MenuItem.separator());
+            items.add(new MenuItem("Edit Warp Buttons", this::enterWarpEdit, true));
+        }
         openMenu("Hidden in " + locationName(), items, mouseX, mouseY);
         notificationPreview = true;
+    }
+
+    private void enterWarpEdit() {
+        closeMenu();
+        warpEdit = true;
+        locationButton.visible = false;
+        resetButton.visible = false;
+        doneButton.visible = false;
+    }
+
+    private void exitWarpEdit() {
+        warpEdit = false;
+        draggingWarpScale = false;
+        closeMenu();
+        locationButton.visible = true;
+        resetButton.visible = true;
+        doneButton.visible = true;
+    }
+
+    private int warpScaleLeft() {
+        return this.width / 2 - 80;
+    }
+
+    private int warpScaleRight() {
+        return this.width / 2 + 80;
+    }
+
+    private int warpScaleTrackY() {
+        return 48;
+    }
+
+    private boolean overWarpScale(double mouseX, double mouseY) {
+        return mouseX >= warpScaleLeft() - 2 && mouseX <= warpScaleRight() + 2 && mouseY >= warpScaleTrackY() - 8 && mouseY <= warpScaleTrackY() + 8;
+    }
+
+    private void setWarpScaleFromMouse(double mouseX) {
+        double t = (mouseX - warpScaleLeft()) / Math.max(1, warpScaleRight() - warpScaleLeft());
+        ModConfig.INSTANCE.warpBarScale = sliderToWarpBarScale(Mth.clamp(t, 0, 1));
+    }
+
+    private void drawWarpEdit(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int accent) {
+        graphics.fill(0, 0, this.width, this.height, 0x80000000);
+        graphics.centeredText(this.font, "Editing warp buttons", this.width / 2, 12, HELP_TITLE_COLOR);
+        graphics.centeredText(this.font, "✎ edit a button  •  + add one  •  right-click or Esc: done", this.width / 2, 24, HELP_COLOR);
+
+        int left = warpScaleLeft();
+        int right = warpScaleRight();
+        int trackY = warpScaleTrackY();
+        double value = warpBarSlider(WarpBar.scale());
+        int knob = left + (int) Math.round((right - left) * value);
+        String shown = Math.round(WarpBar.scale() * 100) + "%";
+        graphics.text(this.font, "Scale", left, trackY - 11, 0xFFFFFFFF, true);
+        graphics.text(this.font, shown, right - this.font.width(shown), trackY - 11, accent, true);
+        graphics.fill(left, trackY, right, trackY + 2, 0x60FFFFFF);
+        graphics.fill(left, trackY, knob, trackY + 2, accent);
+        graphics.fill(knob - 1, trackY - 3, knob + 2, trackY + 5, draggingWarpScale ? accent : 0xFFFFFFFF);
+
+        WarpBar.renderEdit(graphics, this.font, mouseX, mouseY);
+    }
+
+    private static String firstUnusedWarp() {
+        List<String> used = ModConfig.INSTANCE.warpBarButtons;
+        if (!used.contains("hub")) return "hub";
+        for (Warps.Warp warp : Warps.ALL) if (!used.contains(warp.id())) return warp.id();
+        return "hub";
+    }
+
+    private void openWarpButtonMenu(int index, double mouseX, double mouseY) {
+        List<String> list = ModConfig.INSTANCE.warpBarButtons;
+        String self = index < list.size() ? list.get(index) : null;
+        List<MenuItem> warps = new ArrayList<>();
+        for (Warps.Warp warp : Warps.ALL) {
+            String id = warp.id();
+            boolean current = id.equals(self);
+            boolean taken = list.contains(id) && !current;
+            warps.add(new MenuItem((current ? "§a✔ §r" : "") + warp.name(), () -> {
+                if (index < list.size() && (!list.contains(id) || id.equals(list.get(index)))) list.set(index, id);
+            }, !taken));
+        }
+        List<MenuItem> items = new ArrayList<>();
+        items.add(MenuItem.submenu(warps));
+        items.add(new MenuItem("§cRemove", () -> {
+            if (index < ModConfig.INSTANCE.warpBarButtons.size()) ModConfig.INSTANCE.warpBarButtons.remove(index);
+        }, true));
+        openMenu("Warp " + (index + 1), items, mouseX, mouseY);
+    }
+
+    private static double warpBarSlider(float scale) {
+        return (scale - WarpBar.MIN_SCALE) / (WarpBar.MAX_SCALE - WarpBar.MIN_SCALE);
+    }
+
+    private static float sliderToWarpBarScale(double value) {
+        float scale = (float) (WarpBar.MIN_SCALE + value * (WarpBar.MAX_SCALE - WarpBar.MIN_SCALE));
+        return Math.clamp(Math.round(scale * 20f) / 20f, WarpBar.MIN_SCALE, WarpBar.MAX_SCALE);
     }
 
     private static double notificationSlider(float scale) {
@@ -563,7 +799,7 @@ public class HudEditScreen extends Screen implements ControllerScreen {
             lines.add(ControllerSupport.line(Glyph.MOVE, ": cursor  •  Hold ", Glyph.CLICK, " + ", Glyph.MOVE, ": move  •  Hold ", Glyph.CLICK, " on an edge + ", Glyph.MOVE, ": resize"));
             lines.add(ControllerSupport.line(Glyph.SCROLL, ": scale  •  Hold ", Glyph.CLICK, " + ", Glyph.SCROLL, ": scale while moving  •  ", Glyph.SHIFT, " + ", Glyph.SCROLL, ": fine scale"));
             lines.add(ControllerSupport.line(Glyph.RIGHT_CLICK, " on a HUD: options  •  ", Glyph.RIGHT_CLICK, " again: close  •  ", Glyph.CLICK, ": pick an option, ", Glyph.SCROLL, ": scroll"));
-            lines.add(ControllerSupport.line(Glyph.RIGHT_CLICK, " on empty space: hidden HUDs, notification scale  •  ", Glyph.SNAP, ": jump between HUDs"));
+            lines.add(ControllerSupport.line(Glyph.RIGHT_CLICK, " on empty space: hidden HUDs, notification & warp bar scale  •  ", Glyph.SNAP, ": jump between HUDs"));
             lines.add(ControllerSupport.line("Hold ", Glyph.SHIFT, " while moving to move freely  •  Double tap ", Glyph.CLICK, ": auto width"));
         } else {
             for (String line : MOUSE_HELP) lines.add(Component.literal(line));
@@ -587,11 +823,24 @@ public class HudEditScreen extends Screen implements ControllerScreen {
     @Override
     public void extractRenderState(final @NotNull GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
         OnScreenNotification.setPreview(notificationPreview && menuOpen());
+        int accent = 0xFF000000 | ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.MAIN);
+
+        if (warpEdit) {
+            for (HudElement element : shown()) HudManager.draw(element, graphics, true);
+            drawWarpEdit(graphics, mouseX, mouseY, accent);
+            super.extractRenderState(graphics, mouseX, mouseY, a);
+            if (menuOpen()) {
+                updateSubmenu(mouseX, mouseY);
+                drawMenu(graphics, mouseX, mouseY, accent);
+                if (submenuOpen()) drawSubmenu(graphics, mouseX, mouseY, accent);
+            }
+            return;
+        }
+
         drawHelp(graphics);
         if (dragging != null && snappedCenterX) graphics.fill(this.width / 2, 0, this.width / 2 + 1, this.height, GUIDE_COLOR);
         if (dragging != null && snappedCenterY) graphics.fill(0, this.height / 2, this.width, this.height / 2 + 1, GUIDE_COLOR);
 
-        int accent = 0xFF000000 | ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.MAIN);
         boolean overlayOpen = dropdownOpen || menuOpen();
         HudElement hovered = active() != null ? active() : overlayOpen ? null : elementAt(mouseX, mouseY);
 
@@ -606,7 +855,11 @@ public class HudEditScreen extends Screen implements ControllerScreen {
 
         super.extractRenderState(graphics, mouseX, mouseY, a);
         if (dropdownOpen) drawDropdown(graphics, mouseX, mouseY, accent);
-        if (menuOpen()) drawMenu(graphics, mouseX, mouseY, accent);
+        if (menuOpen()) {
+            updateSubmenu(mouseX, mouseY);
+            drawMenu(graphics, mouseX, mouseY, accent);
+            if (submenuOpen()) drawSubmenu(graphics, mouseX, mouseY, accent);
+        }
     }
 
     private HudElement active() {
@@ -664,12 +917,27 @@ public class HudEditScreen extends Screen implements ControllerScreen {
 
     @Override
     public boolean mouseClicked(final @NotNull MouseButtonEvent event, final boolean doubleClick) {
+        if (submenuOpen() && overSubmenu(event.x(), event.y())) {
+            if (event.button() == 0) {
+                MenuItem picked = submenuItemAt(event.x(), event.y());
+                Runnable action = picked != null && picked.enabled() ? picked.action() : null;
+                closeMenu();
+                if (action != null) action.run();
+            }
+            return true;
+        }
+
         if (menuOpen()) {
             if (overMenu(event.x(), event.y())) {
                 MenuItem item = menuItemAt(event.x(), event.y());
                 if (item != null && item.isSlider() && event.button() == 0) {
                     draggingSlider = item;
                     setSlider(item, event.x());
+                    return true;
+                }
+                if (item != null && item.hasSubmenu() && event.button() == 0) {
+                    int index = menuItems.indexOf(item);
+                    if (index != submenuOwnerIndex) openSubmenu(index);
                     return true;
                 }
                 if (item != null && item.enabled() && event.button() == 0) {
@@ -679,7 +947,29 @@ public class HudEditScreen extends Screen implements ControllerScreen {
                 return true;
             }
             closeMenu();
-            if (event.button() != 1) return true;
+            if (event.button() != 1 || warpEdit) return true;
+        }
+
+        if (warpEdit) {
+            if (event.button() == 0 && overWarpScale(event.x(), event.y())) {
+                draggingWarpScale = true;
+                setWarpScaleFromMouse(event.x());
+                return true;
+            }
+            int pencil = WarpBar.pencilAt(event.x(), event.y());
+            if (event.button() == 0 && pencil >= 0) {
+                openWarpButtonMenu(pencil, event.x(), event.y());
+                return true;
+            }
+            if (event.button() == 0 && WarpBar.plusAt(event.x(), event.y())) {
+                ModConfig.INSTANCE.warpBarButtons.add(firstUnusedWarp());
+                return true;
+            }
+            if (event.button() == 1) {
+                exitWarpEdit();
+                return true;
+            }
+            return true;
         }
 
         if (dropdownOpen) {
@@ -742,6 +1032,10 @@ public class HudEditScreen extends Screen implements ControllerScreen {
             setSlider(draggingSlider, event.x());
             return true;
         }
+        if (draggingWarpScale) {
+            setWarpScaleFromMouse(event.x());
+            return true;
+        }
         if (dragging != null) {
             HudManager.Bounds b = HudManager.bounds(dragging, true);
             boolean snap = !ControllerSupport.shiftDown();
@@ -780,6 +1074,7 @@ public class HudEditScreen extends Screen implements ControllerScreen {
     @Override
     public boolean mouseReleased(final @NotNull MouseButtonEvent event) {
         draggingSlider = null;
+        draggingWarpScale = false;
         dragging = null;
         resizing = null;
         snapped = null;
@@ -790,6 +1085,10 @@ public class HudEditScreen extends Screen implements ControllerScreen {
 
     @Override
     public boolean mouseScrolled(final double x, final double y, final double scrollX, final double scrollY) {
+        if (submenuOpen() && overSubmenu(x, y) && scrollY != 0) {
+            submenuScroll = Mth.clamp(submenuScroll - Math.signum(scrollY) * MENU_SCROLL_STEP, 0, submenuMaxScroll());
+            return true;
+        }
         if (menuOpen()) {
             MenuItem item = menuItemAt(x, y);
             if (item != null && item.isSlider() && scrollY != 0) {
@@ -806,6 +1105,14 @@ public class HudEditScreen extends Screen implements ControllerScreen {
             return true;
         }
 
+        if (warpEdit) {
+            if (overWarpScale(x, y) && scrollY != 0) {
+                double v = Mth.clamp(warpBarSlider(WarpBar.scale()) - Math.signum(scrollY) * 0.05, 0, 1);
+                ModConfig.INSTANCE.warpBarScale = sliderToWarpBarScale(v);
+            }
+            return true;
+        }
+
         HudElement hit = active() != null ? active() : elementAt(x, y);
         if (hit == null || scrollY == 0) return false;
 
@@ -818,6 +1125,10 @@ public class HudEditScreen extends Screen implements ControllerScreen {
     @Override
     public boolean controllerScroll(double x, double y, double amount) {
         int units = ControllerSupport.shiftDown() ? 1 : SCALE_UNITS_PER_NOTCH;
+        if (submenuOpen() && overSubmenu(x, y)) {
+            submenuScroll = Mth.clamp(submenuScroll - amount * MENU_SCROLL_STEP, 0, submenuMaxScroll());
+            return true;
+        }
         if (menuOpen()) {
             MenuItem item = menuItemAt(x, y);
             if (item != null && item.isSlider()) {
@@ -834,6 +1145,17 @@ public class HudEditScreen extends Screen implements ControllerScreen {
             return true;
         }
         if (resizing != null) return true;
+
+        if (warpEdit) {
+            if (overWarpScale(x, y)) {
+                int steps = carry(this, amount * units);
+                if (steps != 0) {
+                    double v = Mth.clamp(warpBarSlider(WarpBar.scale()) - steps * 0.01, 0, 1);
+                    ModConfig.INSTANCE.warpBarScale = sliderToWarpBarScale(v);
+                }
+            }
+            return true;
+        }
 
         HudElement hit = active() != null ? active() : elementAt(x, y);
         if (hit == null) return true;
@@ -852,6 +1174,10 @@ public class HudEditScreen extends Screen implements ControllerScreen {
             closeDropdown();
             return true;
         }
+        if (warpEdit) {
+            exitWarpEdit();
+            return true;
+        }
         return false;
     }
 
@@ -867,6 +1193,20 @@ public class HudEditScreen extends Screen implements ControllerScreen {
                 if (!item.isSeparator() && mid >= top && mid < top + visible) sink.accept(menuX + menuWidth / 2, mid, h);
                 y += h;
             }
+            if (submenuOpen()) {
+                int vis = submenuVisibleHeight();
+                int sy = submenuY - (int) Math.round(submenuScroll);
+                for (int i = 0; i < submenuItems.size(); i++) {
+                    int mid = sy + ROW / 2;
+                    if (mid >= submenuY && mid < submenuY + vis) sink.accept(submenuX + submenuWidth / 2, mid, ROW);
+                    sy += ROW;
+                }
+            }
+            return;
+        }
+        if (warpEdit) {
+            sink.accept((warpScaleLeft() + warpScaleRight()) / 2, warpScaleTrackY(), 12);
+            WarpBar.editSnapPoints(sink);
             return;
         }
         if (dropdownOpen) {
@@ -927,6 +1267,21 @@ public class HudEditScreen extends Screen implements ControllerScreen {
             layout.offsetY = offset;
         }
         return centered;
+    }
+
+    @Override
+    public boolean keyPressed(final @NotNull KeyEvent event) {
+        if (warpEdit) {
+            if (menuOpen()) {
+                closeMenu();
+                return true;
+            }
+            if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+                exitWarpEdit();
+                return true;
+            }
+        }
+        return super.keyPressed(event);
     }
 
     @Override

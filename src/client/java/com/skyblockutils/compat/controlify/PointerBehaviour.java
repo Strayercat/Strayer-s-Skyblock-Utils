@@ -3,6 +3,7 @@ package com.skyblockutils.compat.controlify;
 import com.skyblockutils.compat.controller.ControllerScreen;
 import com.skyblockutils.compat.controller.ControllerSupport;
 import com.skyblockutils.features.inventory.InventoryButtons;
+import com.skyblockutils.features.warp.WarpBar;
 import com.skyblockutils.mixin.client.MouseHandlerInvoker;
 import com.skyblockutils.utils.OnScreenNotification;
 import dev.isxander.controlify.api.action.Action;
@@ -17,6 +18,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.navigation.ScreenDirection;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonInfo;
 import org.jetbrains.annotations.NotNull;
@@ -143,6 +145,7 @@ final class PointerBehaviour implements ScreenBehaviour {
         if (screen() instanceof ControllerScreen target) target.controllerSnapPoints(sink);
         else {
             if (screen() instanceof InventoryScreen && InventoryButtons.active()) InventoryButtons.snapPoints(sink);
+            if (screen() instanceof AbstractContainerScreen<?> && WarpBar.active()) WarpBar.snapPoints(sink);
             OnScreenNotification.snapPoints(sink);
         }
         next.run();

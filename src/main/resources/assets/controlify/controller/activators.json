@@ -59,5 +59,7 @@
   "skyblockutils:open_settings": {
     "type": "pulse",
     "gesture": "tap"
-  }
+  },
+  "skyblockutils:tooltip_left": "continuous",
+  "skyblockutils:tooltip_right": "continuous"
 }

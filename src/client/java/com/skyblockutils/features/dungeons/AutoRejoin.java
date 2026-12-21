@@ -91,7 +91,7 @@ public class AutoRejoin {
             }
 
             scheduler.schedule(() -> Minecraft.getInstance().execute(() -> {
-                if (Minecraft.getInstance().player == null) return;
+                if (Minecraft.getInstance().player == null || !autoRejoinEnabled || currentFloor.length() < 2) return;
                 partialParty = false;
                 GuiBlocker.shouldHideScreen = true;
                 Minecraft.getInstance().player.connection.sendCommand("joindungeon " + ((currentFloor.startsWith("M") ? "MASTER_" : "") + "CATACOMBS_FLOOR_" + DungeonPartyCommands.translations.get(Character.getNumericValue(currentFloor.charAt(1)))));
