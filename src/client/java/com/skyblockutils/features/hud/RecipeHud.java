@@ -16,6 +16,7 @@ import com.skyblockutils.features.inventory.ButtonIcons;
 import com.skyblockutils.utils.ModStyle;
 import com.skyblockutils.utils.OnScreenNotification;
 import com.skyblockutils.utils.TextUtils;
+import com.skyblockutils.utils.TickCache;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -157,7 +158,7 @@ public final class RecipeHud {
             String title = ctx.font.plainSubstrByWidth(title(recipe, ctx.preview), ctx.width - titleX - PADDING);
             ctx.text(title, titleX, PADDING + (TITLE_ICON - ctx.font.lineHeight) / 2 + 1, accent, true);
 
-            Map<String, Integer> owned = ctx.preview ? Map.of() : inventoryCounts();
+            Map<String, Integer> owned = ctx.preview ? Map.of() : OWNED.get(true);
             int y = PADDING + TITLE_ICON + TITLE_GAP;
             for (Ingredient ingredient : recipe.ingredients) {
                 ButtonIcons.draw(ctx.graphics, ctx.font, ButtonIcons.icon(ingredient.icon), PADDING, y, ROW_ICON);
@@ -190,8 +191,11 @@ public final class RecipeHud {
     }
 
     private static String amount(Ingredient ingredient) {
-        return String.format("%,dx ", ingredient.amount);
+        return AMOUNTS.get(ingredient);
     }
+
+    private static final TickCache<Boolean, Map<String, Integer>> OWNED = new TickCache<>(_ -> inventoryCounts());
+    private static final TickCache<Ingredient, String> AMOUNTS = new TickCache<>(ingredient -> String.format("%,dx ", ingredient.amount));
 
     private static Map<String, Integer> inventoryCounts() {
         Map<String, Integer> counts = new HashMap<>();

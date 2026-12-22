@@ -20,7 +20,7 @@ public class PlayerTabOverlayMixin {
     private void ssu$drawBadge(GuiGraphicsExtractor graphics, Identifier texture, int x, int y, int size, boolean hat, boolean flip, int color,
                                Operation<Void> original, @Local(name = "info") PlayerInfo info) {
         original.call(graphics, texture, x, y, size, hat, flip, color);
-        String name = SSUIndicator.extractName(info);
+        String name = SSUIndicator.tabName(info);
         if (SSUIndicator.isUser(name)) SSUIndicator.drawBadge(graphics, name, x, y, size);
     }
 }

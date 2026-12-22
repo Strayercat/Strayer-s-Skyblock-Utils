@@ -46,7 +46,8 @@ public class ModFunctions {
     public static int ping = 0;
     public static float tps = 0;
 
-    private static long lastPingMeasure = 0;
+    private static final long PING_INTERVAL_MS = 1000;
+    private static long lastPingSent = 0;
 
     public static void onJoin() {
         GuiBlocker.shouldHideScreen = false;
@@ -88,14 +89,13 @@ public class ModFunctions {
     }
 
     public static void calculatePing(Minecraft client, ClientPacketListener listener) {
-        ((PingDebugMonitorInvoker) ((PingDebugMonitorAccessor) listener).getPingDebugMonitor()).ssu$tick();
-
-        long now = System.currentTimeMillis();
-        if (lastPingMeasure + 1000 > now) return;
-        lastPingMeasure = now;
-
         LocalSampleLogger pingLog = client.getDebugOverlay().getPingLogger();
         if (pingLog.size() > 0) ping = (int) pingLog.get(pingLog.size() - 1);
+
+        long now = System.currentTimeMillis();
+        if (now - lastPingSent < PING_INTERVAL_MS) return;
+        lastPingSent = now;
+        ((PingDebugMonitorInvoker) ((PingDebugMonitorAccessor) listener).getPingDebugMonitor()).ssu$tick();
     }
 
     public static void handleSkyblockExclusiveKeybinds() {

@@ -1,6 +1,6 @@
 package com.skyblockutils.mixin.client;
 
-import com.skyblockutils.features.glowingPlayers.PlayerGlow;
+import com.skyblockutils.utils.PlayerMarks;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,13 +12,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class EntityGlowMixin {
     @Inject(at = @At("HEAD"), method = "isCurrentlyGlowing", cancellable = true)
     private void ssu$glow(CallbackInfoReturnable<Boolean> cir) {
-        if ((Object) this instanceof Player player && PlayerGlow.color(player) != null) cir.setReturnValue(true);
+        if ((Object) this instanceof Player player && PlayerMarks.of(player).glows()) cir.setReturnValue(true);
     }
 
     @Inject(at = @At("HEAD"), method = "getTeamColor", cancellable = true)
     private void ssu$glowColor(CallbackInfoReturnable<Integer> cir) {
         if (!((Object) this instanceof Player player)) return;
-        Integer color = PlayerGlow.color(player);
+        Integer color = PlayerMarks.of(player).glowColor();
         if (color != null) cir.setReturnValue(color);
     }
 }

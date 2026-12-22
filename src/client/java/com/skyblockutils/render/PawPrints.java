@@ -2,8 +2,8 @@ package com.skyblockutils.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.skyblockutils.utils.PlayerMarks;
 import com.skyblockutils.utils.SSU;
-import com.skyblockutils.utils.SSUIndicator;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -52,7 +52,7 @@ public final class PawPrints {
 
         Set<UUID> seen = new HashSet<>();
         for (Player player : client.level.players()) {
-            if (!SSUIndicator.isVipUser(player.getName().getString())) continue;
+            if (!PlayerMarks.of(player).vip()) continue;
             UUID id = player.getUUID();
             seen.add(id);
 

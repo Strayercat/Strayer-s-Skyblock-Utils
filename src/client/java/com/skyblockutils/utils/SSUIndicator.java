@@ -55,6 +55,7 @@ public class SSUIndicator {
     private static final long MAX_BACKOFF = 5 * 60_000;
     private static final int LEAVE_GRACE_TICKS = 20 * 5;
 
+    private static final TickCache<PlayerInfo, String> TAB_NAMES = new TickCache<>(SSUIndicator::extractName);
     private static final Map<String, Long> confirmed = new HashMap<>();
     private static final Map<String, GemColor> colors = new HashMap<>();
     private static final Map<String, Probation> probation = new HashMap<>();
@@ -92,6 +93,11 @@ public class SSUIndicator {
         if (++ticks % 20 != 0) return;
         updateTab(client, now);
         if (ready) flush(now);
+    }
+
+    // extractName for code that runs every frame
+    public static String tabName(PlayerInfo info) {
+        return TAB_NAMES.get(info);
     }
 
     public static String extractName(PlayerInfo info) {

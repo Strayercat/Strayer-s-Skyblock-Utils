@@ -21,8 +21,10 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
@@ -41,7 +43,7 @@ public class MessageHud {
 
     private record RenderLine(FormattedCharSequence text, boolean centered, ChatLayout.ParsedMessage message) {}
 
-    private record HistoryView(List<RenderLine> lines, int start, int end, int left, int top, int right, int bottom, int wrap, int maxOffset) {}
+    private record HistoryView(List<RenderLine> lines, int left, int top, int right, int bottom, int wrap, int totalLines, int maxOffset) {}
 
     public final String title;
     public final String emptyText;
@@ -53,6 +55,16 @@ public class MessageHud {
     private final Supplier<HudLayoutEntry> defaultLayout;
     public final HudElement element;
     private List<HudElement.NumberSetting> numberSettings = List.of();
+
+    private record HistoryKey(int version, int wrap, String search) {}
+
+    // By identity, comparing whole messages would be slow
+    private Map<ChatLayout.ParsedMessage, List<RenderLine>> wrappedMessages = new IdentityHashMap<>();
+    private int wrappedFor = -1;
+    // Newest line first
+    private List<RenderLine> loadedLines = new ArrayList<>();
+    private int loadedEntries = 0;
+    private HistoryKey loadedKey = null;
 
     private int scrollOffset = 0;
     private int heldTicks = 0;
@@ -85,16 +97,69 @@ public class MessageHud {
     private void onMessageAdded(MessageFeed.HistoryEntry entry) {
         if (!matches(entry)) return;
         if ((isPeeking() || isPinned()) && scrollOffset > 0) {
-            int wrap = wrap();
-            scrollOffset += buildLines(entry.message(), wrap, wrap, Minecraft.getInstance().font).size();
+            scrollOffset += wrapped(entry.message(), wrap()).size();
         }
     }
 
-    private static List<RenderLine> buildLines(ChatLayout.ParsedMessage message, int width, int wrap, Font font) {
+    private List<RenderLine> wrapped(ChatLayout.ParsedMessage message, int wrap) {
+        if (wrap != wrappedFor) {
+            wrappedMessages.clear();
+            wrappedFor = wrap;
+        }
+        List<RenderLine> lines = wrappedMessages.get(message);
+        if (lines == null) {
+            lines = buildLines(message, wrap, Minecraft.getInstance().font);
+            wrappedMessages.put(message, lines);
+        }
+        return lines;
+    }
+
+    // Goes back through the history from the newest message, and stops once there are enough lines.
+    // Older messages are only wrapped when they're scrolled to
+    private void loadHistory(int wrap, int lineCount) {
+        List<MessageFeed.HistoryEntry> history = feed.history();
+        HistoryKey key = new HistoryKey(feed.historyVersion(), wrap, searchLower);
+        if (!key.equals(loadedKey)) {
+            if (wrappedMessages.size() > history.size() * 2 + 100) wrappedMessages.clear();
+            loadedLines.clear();
+            loadedEntries = 0;
+            loadedKey = key;
+        }
+        while (loadedLines.size() < lineCount && loadedEntries < history.size()) {
+            MessageFeed.HistoryEntry entry = history.get(history.size() - 1 - loadedEntries++);
+            if (matches(entry)) loadedLines.addAll(wrapped(entry.message(), wrap).reversed());
+        }
+    }
+
+    // Exact once everything is loaded, before that the rest is assumed to look like what's loaded
+    private int totalLines() {
+        int entries = feed.history().size();
+        if (loadedEntries >= entries) return loadedLines.size();
+        return Math.max(loadedLines.size() + 1, (int) ((long) loadedLines.size() * entries / Math.max(1, loadedEntries)));
+    }
+
+    // While the history is closed, only the messages on screen stay wrapped, to save memory
+    private void forgetHistoryLines() {
+        if (loadedKey != null) {
+            loadedLines = new ArrayList<>();
+            loadedEntries = 0;
+            loadedKey = null;
+        }
+        List<ChatLayout.ParsedMessage> active = feed.activeMessages();
+        if (wrappedMessages.size() <= active.size()) return;
+        Map<ChatLayout.ParsedMessage, List<RenderLine>> kept = new IdentityHashMap<>();
+        for (ChatLayout.ParsedMessage message : active) {
+            List<RenderLine> lines = wrappedMessages.get(message);
+            if (lines != null) kept.put(message, lines);
+        }
+        wrappedMessages = kept;
+    }
+
+    private static List<RenderLine> buildLines(ChatLayout.ParsedMessage message, int wrap, Font font) {
         List<RenderLine> lines = new ArrayList<>();
         for (ChatLayout.ParsedLine line : message.lines()) {
             if (line.type() == ChatLayout.LineType.SEPARATOR) {
-                lines.add(new RenderLine(ChatLayout.separator(line, width, font).getVisualOrderText(), false, message));
+                lines.add(new RenderLine(ChatLayout.separator(line, wrap, font).getVisualOrderText(), false, message));
                 continue;
             }
 
@@ -117,6 +182,7 @@ public class MessageHud {
 
     public void tick() {
         Minecraft mc = Minecraft.getInstance();
+        if (!historyMode(HudManager.isEditing())) forgetHistoryLines();
         boolean keyDown = isHistoryKeyDown();
 
         if (ignoreUntilRelease) {
@@ -196,10 +262,8 @@ public class MessageHud {
 
     public boolean hasNoMatch() {
         if (searchLower.isEmpty()) return false;
-        for (MessageFeed.HistoryEntry entry : feed.history()) {
-            if (matches(entry)) return false;
-        }
-        return true;
+        loadHistory(wrap(), 1);
+        return loadedLines.isEmpty();
     }
 
     public int[] searchBarBounds() {
@@ -221,11 +285,9 @@ public class MessageHud {
         return preview || isPeeking() || isPinned();
     }
 
-    private List<RenderLine> liveLines(int textWidth) {
-        Font font = Minecraft.getInstance().font;
-        int wrap = wrap();
+    private List<RenderLine> liveLines(int wrap) {
         List<RenderLine> lines = new ArrayList<>();
-        for (ChatLayout.ParsedMessage message : feed.activeMessages()) lines.addAll(buildLines(message, textWidth, wrap, font));
+        for (ChatLayout.ParsedMessage message : feed.activeMessages()) lines.addAll(wrapped(message, wrap));
         if (lines.size() > HISTORY_VISIBLE_LINES) return lines.subList(lines.size() - HISTORY_VISIBLE_LINES, lines.size());
         return lines;
     }
@@ -336,21 +398,14 @@ public class MessageHud {
     }
 
     private HistoryView historyView(int width, int height) {
-        Font font = Minecraft.getInstance().font;
         int wrap = wrap();
+        loadHistory(wrap, scrollOffset + HISTORY_VISIBLE_LINES);
+        scrollOffset = Math.min(scrollOffset, Math.max(0, loadedLines.size() - HISTORY_VISIBLE_LINES));
 
-        List<RenderLine> lines = new ArrayList<>();
-        for (MessageFeed.HistoryEntry entry : feed.history()) {
-            if (matches(entry)) lines.addAll(buildLines(entry.message(), wrap, wrap, font));
-        }
-
-        int maxOffset = Math.max(0, lines.size() - HISTORY_VISIBLE_LINES);
-        if (scrollOffset > maxOffset) scrollOffset = maxOffset;
-
-        int end = lines.size() - scrollOffset;
-        int start = Math.max(0, end - HISTORY_VISIBLE_LINES);
-
-        return new HistoryView(lines, start, end, 0, 0, width, height, wrap, maxOffset);
+        int end = Math.min(loadedLines.size(), scrollOffset + HISTORY_VISIBLE_LINES);
+        List<RenderLine> visible = loadedLines.subList(scrollOffset, end).reversed();
+        int totalLines = totalLines();
+        return new HistoryView(visible, 0, 0, width, height, wrap, totalLines, Math.max(0, totalLines - HISTORY_VISIBLE_LINES));
     }
 
     private static int lineX(HistoryView view, RenderLine line, Font font) {
@@ -360,7 +415,7 @@ public class MessageHud {
     }
 
     private static int firstLineY(HistoryView view) {
-        return view.bottom() - PADDING - (view.end() - view.start()) * LINE_HEIGHT;
+        return view.bottom() - PADDING - view.lines().size() * LINE_HEIGHT;
     }
 
     private void renderHistory(HudContext ctx, boolean interactive) {
@@ -382,8 +437,7 @@ public class MessageHud {
         int textColor = textColor(mc);
 
         int lineY = firstLineY(view);
-        for (int i = view.start(); i < view.end(); i++) {
-            RenderLine line = view.lines().get(i);
+        for (RenderLine line : view.lines()) {
             int x = lineX(view, line, font);
             if (collector != null) {
                 collector.accept(TextAlignment.LEFT, x, lineY, parameters, line.text());
@@ -397,7 +451,7 @@ public class MessageHud {
             int panelHeight = view.bottom() - view.top();
             int trackTop = view.top() + PADDING;
             int trackHeight = panelHeight - PADDING * 2;
-            int thumbHeight = Math.max(8, trackHeight * HISTORY_VISIBLE_LINES / view.lines().size());
+            int thumbHeight = Math.max(8, trackHeight * HISTORY_VISIBLE_LINES / view.totalLines());
             int thumbTop = trackTop + (trackHeight - thumbHeight) * (view.maxOffset() - scrollOffset) / view.maxOffset();
             int barRight = view.right() - PADDING;
             int barLeft = barRight - SCROLLBAR_WIDTH;
@@ -418,8 +472,8 @@ public class MessageHud {
         double localY = (mouseY - bounds.y()) / bounds.scale();
         double offsetY = localY - firstLineY(view);
         if (offsetY < 0) return null;
-        int index = view.start() + (int) Math.floor(offsetY / LINE_HEIGHT);
-        if (index < view.start() || index >= view.end()) return null;
+        int index = (int) Math.floor(offsetY / LINE_HEIGHT);
+        if (index >= view.lines().size()) return null;
 
         RenderLine hovered = view.lines().get(index);
         Font font = Minecraft.getInstance().font;
@@ -450,8 +504,7 @@ public class MessageHud {
                 .includeInsertions(includeInsertions);
 
         int lineY = firstLineY(view);
-        for (int i = view.start(); i < view.end(); i++) {
-            RenderLine line = view.lines().get(i);
+        for (RenderLine line : view.lines()) {
             finder.accept(TextAlignment.LEFT, lineX(view, line, font), lineY, line.text());
             lineY += LINE_HEIGHT;
         }

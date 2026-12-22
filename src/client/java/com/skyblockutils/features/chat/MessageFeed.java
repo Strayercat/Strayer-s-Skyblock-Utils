@@ -50,6 +50,7 @@ public class MessageFeed {
     private String lastClean = null;
     private ChatLayout.ParsedMessage lastBase = null;
     private int duplicateCount = 1;
+    private int historyVersion = 0;
 
     public MessageFeed(IntSupplier maxHistory, BooleanSupplier duplicateCounter) {
         this.maxHistory = maxHistory;
@@ -78,6 +79,7 @@ public class MessageFeed {
         Live chat = new Live(parsed);
         live.add(chat);
         history.add(entry);
+        historyVersion++;
         trim();
         listener.accept(entry);
         return new Handle(entry, chat);
@@ -88,6 +90,7 @@ public class MessageFeed {
         HistoryEntry replaced = new HistoryEntry(parsed, cleanMessage.toLowerCase(Locale.ROOT));
         int index = history.indexOf(handle.entry);
         if (index != -1) history.set(index, replaced);
+        historyVersion++;
         if (lastBase == handle.entry.message()) lastBase = parsed;
         handle.entry = replaced;
         handle.live.message = parsed;
@@ -98,6 +101,7 @@ public class MessageFeed {
         duplicateCount++;
         ChatLayout.ParsedMessage counted = withCounter(lastBase, duplicateCount);
         history.set(history.size() - 1, new HistoryEntry(counted, cleanMessage.toLowerCase(Locale.ROOT)));
+        historyVersion++;
 
         Live latest = live.isEmpty() ? null : live.getLast();
         if (latest != null && latest.base == lastBase) {
@@ -116,7 +120,9 @@ public class MessageFeed {
 
     public void trim() {
         int max = Math.max(1, maxHistory.getAsInt());
-        while (history.size() > max) history.removeFirst();
+        if (history.size() <= max) return;
+        history.subList(0, history.size() - max).clear();
+        historyVersion++;
     }
 
     public void clearLive() {
@@ -126,6 +132,7 @@ public class MessageFeed {
     public void clear() {
         live.clear();
         history.clear();
+        historyVersion++;
         lastClean = null;
         lastBase = null;
         duplicateCount = 1;
@@ -135,6 +142,11 @@ public class MessageFeed {
         List<ChatLayout.ParsedMessage> messages = new ArrayList<>(live.size());
         for (Live chat : live) messages.add(chat.message);
         return messages;
+    }
+
+    // Changes every time the history does
+    public int historyVersion() {
+        return historyVersion;
     }
 
     public List<HistoryEntry> history() {

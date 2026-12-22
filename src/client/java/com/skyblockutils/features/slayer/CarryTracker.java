@@ -11,6 +11,7 @@ import com.skyblockutils.features.hud.layout.HudManager;
 import com.skyblockutils.utils.ModStyle;
 import com.skyblockutils.utils.OnScreenNotification;
 import com.skyblockutils.utils.TextUtils;
+import com.skyblockutils.utils.TickCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -36,6 +37,7 @@ public class CarryTracker {
     private static final Pattern THOUSANDS_PATTERN = Pattern.compile("^\\d{1,3}(,\\d{3})+(\\.\\d+)?$");
     private static final Pattern TIMER_PATTERN = Pattern.compile("(?:^|\\s)(\\d{1,2}):(\\d{2})(?:\\s|$)");
 
+    private static final int SEARCH_INTERVAL_TICKS = 5;
     private static final int MISSING_TICKS_TO_COMPLETE = 20;
     private static final double MAX_TRACK_DISTANCE_SQ = 40 * 40;
     private static final double BOSS_SEARCH_RADIUS_SQ = 50 * 50;
@@ -60,6 +62,7 @@ public class CarryTracker {
         BigDecimal price;
         int completed = 0;
         boolean bossSeen = false;
+        Entity bossTag = null;
         int missingTicks = 0;
         Vec3 lastBossPos = null;
         long missingSince = 0;
@@ -85,6 +88,7 @@ public class CarryTracker {
 
         void resetBossState() {
             bossSeen = false;
+            bossTag = null;
             missingTicks = 0;
             lastBossPos = null;
             missingSince = 0;
@@ -110,6 +114,7 @@ public class CarryTracker {
     private static final Map<String, Carry> carries = new LinkedHashMap<>();
     private static final List<Carry> SAMPLE = List.of(new Carry("Player", 5, 2, BigDecimal.valueOf(26_000)), new Carry("Teammate", 3, 1, BigDecimal.valueOf(1_200_000)));
     private static ClientLevel lastLevel = null;
+    private static int ticks = 0;
 
     private static String key(String username) {
         return username.toLowerCase(Locale.ROOT);
@@ -196,12 +201,19 @@ public class CarryTracker {
         }
 
         long now = System.currentTimeMillis();
+        boolean searchNow = ++ticks % SEARCH_INTERVAL_TICKS == 0;
         List<Carry> finished = new ArrayList<>();
         for (Carry carry : carries.values()) {
-            if (isInTab(client, carry)) carry.goneSince = 0;
-            else if (carry.goneSince == 0) carry.goneSince = now;
+            if (searchNow) {
+                if (isInTab(client, carry)) carry.goneSince = 0;
+                else if (carry.goneSince == 0) carry.goneSince = now;
+            }
 
-            Entity boss = findBossTag(client.level, carry.bossPattern, carry.bossSeen ? carry.lastBossPos : null);
+            // Once found, the boss is followed directly. All entities are only searched while looking for it or right after losing it
+            Entity boss = null;
+            if (isBossTag(client.level, carry)) boss = carry.bossTag;
+            else if (searchNow || carry.bossSeen) boss = findBossTag(client.level, carry.bossPattern, carry.bossSeen ? carry.lastBossPos : null);
+            carry.bossTag = boss;
             if (boss != null) {
                 carry.bossSeen = true;
                 carry.missingTicks = 0;
@@ -242,6 +254,14 @@ public class CarryTracker {
         }
 
         for (Carry carry : finished) carries.remove(key(carry.target));
+    }
+
+    private static boolean isBossTag(ClientLevel level, Carry carry) {
+        Entity tag = carry.bossTag;
+        if (tag == null || level.getEntity(tag.getId()) != tag) return false;
+        if (carry.lastBossPos != null && tag.position().distanceToSqr(carry.lastBossPos) > BOSS_SEARCH_RADIUS_SQ) return false;
+        Component name = tag.getCustomName();
+        return name != null && carry.bossPattern.matcher(TextUtils.strip(name)).find();
     }
 
     private static Entity findBossTag(ClientLevel level, Pattern bossPattern, Vec3 near) {
@@ -455,8 +475,9 @@ public class CarryTracker {
             Minecraft mc = Minecraft.getInstance();
             int width = HUD_MIN_WIDTH;
             for (Carry carry : shown(preview)) {
-                width = Math.max(width, mc.font.width(header(carry)) + HUD_PADDING * 2);
-                if (show("coins")) width = Math.max(width, mc.font.width(coins(carry)) + HUD_PADDING * 2);
+                CarryText text = TEXTS.get(carry);
+                width = Math.max(width, mc.font.width(text.header()) + HUD_PADDING * 2);
+                if (show("coins")) width = Math.max(width, mc.font.width(text.coins()) + HUD_PADDING * 2);
             }
             return width;
         }
@@ -488,8 +509,18 @@ public class CarryTracker {
         return new ArrayList<>(carries.values());
     }
 
+    private record CarryText(Component header, Component coins) {
+    }
+
+    private record HeaderKey(Carry carry, int width) {
+    }
+
+    private static final TickCache<Carry, CarryText> TEXTS = new TickCache<>(carry -> new CarryText(header(carry), coins(carry)));
+    private static final TickCache<HeaderKey, List<FormattedCharSequence>> HEADER_LINES = new TickCache<>(key ->
+            Minecraft.getInstance().font.split(TEXTS.get(key.carry()).header(), Math.max(1, key.width() - HUD_PADDING * 2)));
+
     private static int carryHeight(Minecraft mc, Carry carry, int width) {
-        int lines = Math.max(1, mc.font.split(header(carry), Math.max(1, width - HUD_PADDING * 2)).size());
+        int lines = Math.max(1, HEADER_LINES.get(new HeaderKey(carry, width)).size());
         if (ELEMENT.show("coins")) lines++;
         return lines * (mc.font.lineHeight + 1) + (ELEMENT.show("bars") ? BAR_GAP + BAR_HEIGHT : 0);
     }
@@ -527,12 +558,12 @@ public class CarryTracker {
         boolean coins = ELEMENT.show("coins");
 
         for (Carry carry : shown(ctx.preview)) {
-            for (FormattedCharSequence line : ctx.wrap(header(carry), ctx.width - HUD_PADDING * 2)) {
+            for (FormattedCharSequence line : HEADER_LINES.get(new HeaderKey(carry, ctx.width))) {
                 ctx.text(line, ctx.width / 2 - ctx.font.width(line) / 2, y, 0xFFFFFFFF, true);
                 y += lineStep;
             }
             if (coins) {
-                Component line = coins(carry);
+                Component line = TEXTS.get(carry).coins();
                 ctx.text(line, ctx.width / 2 - ctx.font.width(line) / 2, y, 0xFFFFFFFF, true);
                 y += lineStep;
             }

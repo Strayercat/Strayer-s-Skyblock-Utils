@@ -1,6 +1,6 @@
 package com.skyblockutils.mixin.client;
 
-import com.skyblockutils.utils.SSUIndicator;
+import com.skyblockutils.utils.PlayerMarks;
 import com.skyblockutils.utils.SSURenderState;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -22,8 +22,7 @@ public class LivingEntityRendererMixin {
             at = @At("TAIL")
     )
     private void ssu$applySpecialGemModel(LivingEntity entity, LivingEntityRenderState state, float partialTicks, CallbackInfo ci) {
-        String name = entity instanceof Player player ? player.getName().getString() : null;
-        boolean special = name != null && SSUIndicator.isSpecialUser(name);
+        boolean special = entity instanceof Player player && PlayerMarks.of(player).special();
         ((SSURenderState) state).ssu$setBigHead(special);
         if (!special) return;
         float scale = SSURenderState.SPECIAL_SCALE;

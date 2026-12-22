@@ -10,6 +10,7 @@ import com.skyblockutils.utils.CustomHeads;
 import com.skyblockutils.utils.ModStyle;
 import com.skyblockutils.utils.SideBarUtils;
 import com.skyblockutils.utils.TextUtils;
+import com.skyblockutils.utils.TickCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -311,7 +312,16 @@ public class SlayerTracker {
         return Component.literal(slayer).withColor(ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.MAIN));
     }
 
+    private record LinesKey(String slayer, boolean preview) {
+    }
+
+    private static final TickCache<LinesKey, List<Component>> LINES = new TickCache<>(key -> buildLines(key.slayer(), key.preview()));
+
     private static List<Component> lines(String slayer, boolean preview) {
+        return LINES.get(new LinesKey(slayer, preview));
+    }
+
+    private static List<Component> buildLines(String slayer, boolean preview) {
         Stats s = shownStats(slayer, preview);
         List<Component> lines = new ArrayList<>();
         if (ELEMENT.show("kills")) lines.add(line("Kills: ", String.valueOf(s.kills)));

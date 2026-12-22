@@ -8,6 +8,7 @@ import com.skyblockutils.features.hud.RecipeHud;
 import com.skyblockutils.features.hud.SeparatedChatHud;
 import com.skyblockutils.features.hud.SsuHud;
 import com.skyblockutils.dev.LogHud;
+import com.skyblockutils.dev.PerfHud;
 import com.skyblockutils.features.hud.StashHud;
 import com.skyblockutils.features.slayer.CarryTracker;
 import com.skyblockutils.features.slayer.SlayerTracker;
@@ -88,7 +89,8 @@ public final class HudManager {
                     BestiaryHud.ELEMENT,
                     RecipeHud.ELEMENT,
                     SeparatedChatHud.ELEMENT,
-                    LogHud.ELEMENT
+                    LogHud.ELEMENT,
+                    PerfHud.ELEMENT
             );
         }
         return elements;

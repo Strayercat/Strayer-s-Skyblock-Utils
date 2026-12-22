@@ -2,7 +2,6 @@ package com.skyblockutils.features.glowingPlayers;
 
 import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.features.party.PartyInfo;
-import com.skyblockutils.utils.SSUIndicator;
 import net.minecraft.world.entity.player.Player;
 import org.jspecify.annotations.Nullable;
 
@@ -12,9 +11,8 @@ public final class PlayerGlow {
     private PlayerGlow() {
     }
 
-    // null when SSU doesn't make this player glow
-    public static @Nullable Integer color(Player player) {
-        if (SSUIndicator.isSpecialUser(player.getName().getString())) return SSUIndicator.prismaticColor();
+    // From the glowing players list or the party glow, null when neither applies. Use PlayerMarks to read it
+    public static @Nullable Integer chosenColor(Player player) {
         if (ModConfig.INSTANCE.partyGlow && PartyInfo.isMember(player.getGameProfile().name())) return PARTY_COLOR;
         for (GlowingPlayers.GlowingPlayer glowing : ModConfig.INSTANCE.getGlowingPlayers()) {
             if (player.getUUID().equals(glowing.getUuid())) return glowing.getColor();

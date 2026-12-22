@@ -33,6 +33,8 @@ public final class DevCommands {
                         .then(ClientCommands.literal("history").executes(run(LogHud::openHistory)))
                         .then(ClientCommands.literal("copy").executes(run(LogHud::copy))))
                 .then(ClientCommands.literal("logmessages").executes(run(MessageLogger::toggle)))
+                .then(ClientCommands.literal("perf").executes(run(DevFeature.PERF_METER::toggle))
+                        .then(ClientCommands.literal("copy").executes(run(PerfMeter::copy))))
                 .then(ClientCommands.literal("partyscan").executes(run(PartyListParser.INSTANCE::devScan)))
                 .then(ClientCommands.literal("guildscan").executes(run(GuildListParser.INSTANCE::devScan)))
                 .then(ClientCommands.literal("bestiary").executes(run(BestiaryHud::devCopy)))

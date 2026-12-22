@@ -6,6 +6,7 @@ import com.skyblockutils.features.hud.layout.HudContext;
 import com.skyblockutils.features.hud.layout.HudElement;
 import com.skyblockutils.features.hud.layout.HudLayoutEntry;
 import com.skyblockutils.utils.ModStyle;
+import com.skyblockutils.utils.TickCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
@@ -166,7 +167,13 @@ public final class StashHud {
         }
     }
 
+    private static final TickCache<Boolean, List<Component>> LINES = new TickCache<>(StashHud::buildLines);
+
     private static List<Component> lines(boolean preview) {
+        return LINES.get(preview);
+    }
+
+    private static List<Component> buildLines(boolean preview) {
         boolean sample = preview && materials == 0 && items == 0;
         int accent = ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.MAIN);
         int shownMaterials = sample ? 1024 : materials;

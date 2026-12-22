@@ -1,7 +1,6 @@
 package com.skyblockutils.render;
 
 import com.skyblockutils.utils.SSU;
-import com.skyblockutils.utils.SSUIndicator;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.world.entity.player.PlayerSkin;
 
@@ -22,10 +21,10 @@ public final class CustomCapes {
         return new ClientAsset.ResourceTexture(SSU.id("entity/capes/" + name));
     }
 
-    public static PlayerSkin apply(UUID uuid, String name, PlayerSkin skin) {
+    public static PlayerSkin apply(UUID uuid, boolean special, PlayerSkin skin) {
         if (skin == null) return null;
         ClientAsset.Texture cape = CAPES.get(uuid);
-        if (cape == null && SSUIndicator.isSpecialUser(name)) cape = SPECIAL_CAPE;
+        if (cape == null && special) cape = SPECIAL_CAPE;
         if (cape == null) return skin;
         return new PlayerSkin(skin.body(), cape, skin.elytra(), skin.model(), skin.secure());
     }

@@ -147,6 +147,7 @@ public class ModConfig {
     // Dev
     public boolean devLogHud = false;
     public boolean devLogMessages = false;
+    public boolean devPerfMeter = false;
 
     // Daily reminders
     public boolean dailyReminders = true;

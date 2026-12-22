@@ -9,6 +9,7 @@ import com.skyblockutils.features.hud.layout.HudLayoutEntry;
 import com.skyblockutils.utils.ModStyle;
 import com.skyblockutils.utils.SSU;
 import com.skyblockutils.utils.SideBarUtils;
+import com.skyblockutils.utils.TickCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -54,10 +55,7 @@ public class CustomSidebar {
 
         @Override
         public int autoWidth(boolean preview) {
-            Minecraft mc = Minecraft.getInstance();
-            int max = 0;
-            for (Component line : lines(preview)) max = Math.max(max, Math.round(mc.font.width(line) * TEXT_SCALE));
-            return Math.max(MIN_AUTO_WIDTH, max + PADDING * 2);
+            return AUTO_WIDTH.get(preview);
         }
 
         @Override
@@ -86,7 +84,39 @@ public class CustomSidebar {
         }
     };
 
-    private static List<Component> lines(boolean preview) {
+    private record BodyKey(int width, int height, boolean preview) {
+    }
+
+    private record Body(List<FormattedCharSequence> rows, float textScale) {
+    }
+
+    private static final TickCache<Boolean, List<Component>> LINES = new TickCache<>(CustomSidebar::buildLines);
+    private static final TickCache<Boolean, Integer> AUTO_WIDTH = new TickCache<>(CustomSidebar::measureWidth);
+    private static final TickCache<BodyKey, Body> BODY = new TickCache<>(CustomSidebar::buildBody);
+    private static final TickCache<ModStyle.ColorStyle, Component> TITLES = new TickCache<>(style -> SSU.gradientText(TITLE,
+            ModStyle.getColor(style, ModStyle.ColorType.TITLE_START), ModStyle.getColor(style, ModStyle.ColorType.TITLE_END)));
+
+    private static int measureWidth(boolean preview) {
+        Minecraft mc = Minecraft.getInstance();
+        int max = 0;
+        for (Component line : LINES.get(preview)) max = Math.max(max, Math.round(mc.font.width(line) * TEXT_SCALE));
+        return Math.max(MIN_AUTO_WIDTH, max + PADDING * 2);
+    }
+
+    private static Body buildBody(BodyKey key) {
+        List<Component> lines = LINES.get(key.preview());
+        if (lines.isEmpty() || key.height() <= 0) return new Body(List.of(), TEXT_SCALE);
+        float textScale = TEXT_SCALE;
+        List<FormattedCharSequence> rows = rows(lines, key.width(), textScale);
+        int minStep = Minecraft.getInstance().font.lineHeight + 1;
+        if (rows.size() * minStep * textScale > key.height()) {
+            textScale = Math.max(0.3f, key.height() / (float) (rows.size() * minStep));
+            rows = rows(lines, key.width(), textScale);
+        }
+        return new Body(rows, textScale);
+    }
+
+    private static List<Component> buildLines(boolean preview) {
         List<Component> lines = new ArrayList<>(SideBarUtils.contentLines().stream()
                 .map(line -> (Component) Component.literal(line))
                 .toList());
@@ -117,12 +147,10 @@ public class CustomSidebar {
     private static void renderSidebar(HudContext ctx) {
         ModStyle.ColorStyle style = ModConfig.INSTANCE.colorStyle;
         int accent = ModStyle.getColor(style, ModStyle.ColorType.MAIN);
-        int titleStart = ModStyle.getColor(style, ModStyle.ColorType.TITLE_START);
-        int titleEnd = ModStyle.getColor(style, ModStyle.ColorType.TITLE_END);
 
         ctx.panel(0, 0, ctx.width, ctx.height, CORNER_RADIUS, COLOR_BACKGROUND, accent);
 
-        ctx.text(SSU.gradientText(TITLE, titleStart, titleEnd), ctx.width / 2 - ctx.font.width(TITLE) / 2,
+        ctx.text(TITLES.get(style), ctx.width / 2 - ctx.font.width(TITLE) / 2,
                 HEADER_HEIGHT / 2 - ctx.font.lineHeight / 2 + 1, 0xFFFFFFFF, true);
 
         int[] inner = ctx.inner(0, 0, ctx.width, ctx.height);
@@ -130,16 +158,10 @@ public class CustomSidebar {
 
         int bodyTop = HEADER_HEIGHT + 1;
         int bodyHeight = ctx.height - bodyTop - PADDING * 2;
-        List<Component> lines = lines(ctx.preview);
-        if (!lines.isEmpty() && bodyHeight > 0) {
-            float textScale = TEXT_SCALE;
-            List<FormattedCharSequence> rows = rows(lines, ctx.width, textScale);
-            int minStep = ctx.font.lineHeight + 1;
-            if (rows.size() * minStep * textScale > bodyHeight) {
-                textScale = Math.max(0.3f, bodyHeight / (float) (rows.size() * minStep));
-                rows = rows(lines, ctx.width, textScale);
-            }
-
+        Body body = BODY.get(new BodyKey(ctx.width, bodyHeight, ctx.preview));
+        List<FormattedCharSequence> rows = body.rows();
+        if (!rows.isEmpty()) {
+            float textScale = body.textScale();
             float space = bodyHeight / (float) rows.size();
             float offset = space / 2f - ctx.font.lineHeight * textScale / 2f;
             for (int i = 0; i < rows.size(); i++) {

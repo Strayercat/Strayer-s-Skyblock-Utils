@@ -6,7 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.skyblockutils.render.NameplateRenderer;
-import com.skyblockutils.utils.SSUIndicator;
+import com.skyblockutils.utils.PlayerMarks;
 import com.skyblockutils.utils.SSURenderState;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -28,8 +28,8 @@ public class EntityRendererMixin {
     @ModifyReturnValue(method = "getNameTag", at = @At("RETURN"))
     private @Nullable Component ssu$addNametagBadge(@Nullable Component original, Entity entity) {
         if (original == null || !(entity instanceof Player player)) return original;
-        String name = player.getName().getString();
-        return SSUIndicator.isUser(name) ? NameplateRenderer.mark(original, name) : original;
+        PlayerMarks marks = PlayerMarks.of(player);
+        return marks.user() ? NameplateRenderer.mark(original, marks.name()) : original;
     }
 
     @Inject(

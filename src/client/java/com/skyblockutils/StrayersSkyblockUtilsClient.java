@@ -7,6 +7,8 @@ import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.dev.LogCapture;
 import com.skyblockutils.dev.LogHud;
 import com.skyblockutils.dev.MessageLogger;
+import com.skyblockutils.dev.PerfHud;
+import com.skyblockutils.dev.PerfMeter;
 import com.skyblockutils.features.*;
 import com.skyblockutils.features.chat.ChatCommands;
 import com.skyblockutils.features.chat.ChatFilter;
@@ -49,6 +51,7 @@ import com.skyblockutils.utils.*;
 import com.skyblockutils.utils.ChatBlockRouter;
 import com.skyblockutils.utils.SSU;
 import com.skyblockutils.utils.TextUtils;
+import com.skyblockutils.utils.TickCache;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
@@ -63,6 +66,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -116,62 +120,65 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
         registerHud("ssu_hud", () -> SsuHud.ELEMENT);
         registerHud("ssu_carry_hud", () -> CarryTracker.ELEMENT);
         registerHud("ssu_slayer_tracker", () -> SlayerTracker.ELEMENT);
-        HudElementRegistry.attachElementAfter(VanillaHudElements.SUBTITLES, SSU.id("ssu_system_messages"), (context, _) -> SeparatedChatHud.render(context));
-        HudElementRegistry.attachElementAfter(VanillaHudElements.SUBTITLES, SSU.id("ssu_log_hud"), (context, _) -> LogHud.render(context));
+        HudElementRegistry.attachElementAfter(VanillaHudElements.SUBTITLES, SSU.id("ssu_system_messages"), (context, _) -> PerfMeter.frame("System Messages", () -> SeparatedChatHud.render(context)));
+        HudElementRegistry.attachElementAfter(VanillaHudElements.SUBTITLES, SSU.id("ssu_log_hud"), (context, _) -> PerfMeter.frame("Log HUD", () -> LogHud.render(context)));
         registerHud("ssu_voice_chat", () -> VoiceHud.ELEMENT);
         registerHud("ssu_stash_hud", () -> StashHud.ELEMENT);
         registerHud("ssu_bestiary_hud", () -> BestiaryHud.ELEMENT);
         registerHud("ssu_recipe_hud", () -> RecipeHud.ELEMENT);
-        HudElementRegistry.attachElementBefore(VanillaHudElements.TITLE_AND_SUBTITLE, SSU.id("ssu_custom_scoreboard"), (context, _) -> HudManager.render(CustomSidebar.ELEMENT, context));
+        HudElementRegistry.attachElementAfter(VanillaHudElements.SUBTITLES, SSU.id("ssu_perf_hud"), (context, _) -> HudManager.render(PerfHud.ELEMENT, context));
+        HudElementRegistry.attachElementBefore(VanillaHudElements.TITLE_AND_SUBTITLE, SSU.id("ssu_custom_scoreboard"), (context, _) -> renderHud(CustomSidebar.ELEMENT, context));
 
         LevelRenderEvents.END_MAIN.register(context -> {
-            GlaciteTunnelsWaypoints.onWorldRender(context);
-            NpcFinder.onWorldRender(context);
-            PawPrints.onWorldRender(context);
-            CustomWaypoints.onWorldRender(context);
+            PerfMeter.frame("Glacite waypoints", () -> GlaciteTunnelsWaypoints.onWorldRender(context));
+            PerfMeter.frame("NPC finder", () -> NpcFinder.onWorldRender(context));
+            PerfMeter.frame("Paw prints", () -> PawPrints.onWorldRender(context));
+            PerfMeter.frame("Custom waypoints", () -> CustomWaypoints.onWorldRender(context));
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            OnScreenNotification.tick();
-            ControllerDetector.tick();
-            ObviousGemstones.tick(client);
-            F7VoidLava.tick(client);
-            CustomBreakingAnimation.tick();
+            TickCache.nextTick();
+            PerfMeter.onTick();
+            PerfMeter.tick("Notifications", OnScreenNotification::tick);
+            PerfMeter.tick("Controller", ControllerDetector::tick);
+            PerfMeter.tick("Obvious Gemstones", () -> ObviousGemstones.tick(client));
+            PerfMeter.tick("F7 Void Lava", () -> F7VoidLava.tick(client));
+            PerfMeter.tick("Breaking animation", CustomBreakingAnimation::tick);
             ScreenOpener.tick();
-            ModFunctions.handleNonSkyblockExclusiveKeybinds(client);
-            ScreenshotManager.tick();
+            PerfMeter.tick("Keybinds", () -> ModFunctions.handleNonSkyblockExclusiveKeybinds(client));
+            PerfMeter.tick("Screenshot HUD", ScreenshotManager::tick);
             ChatBlockRouter.tick();
             GuildListParser.INSTANCE.tickCapture();
             PartyListParser.INSTANCE.tickCapture();
-            VoiceChat.tick(client);
-            LogHud.tick();
+            PerfMeter.tick("Voice chat", () -> VoiceChat.tick(client));
+            PerfMeter.tick("Log HUD", LogHud::tick);
 
-            PawPrints.tick(client);
-            SideBarUtils.tick();
+            PerfMeter.tick("Paw prints", () -> PawPrints.tick(client));
+            PerfMeter.tick("Sidebar", SideBarUtils::tick);
             if (client.level == null) return;
 
             if (client.getConnection() instanceof ClientPacketListener listener) {
-                ModFunctions.calculatePing(client, listener);
+                PerfMeter.tick("Ping", () -> ModFunctions.calculatePing(client, listener));
             }
 
             boolean locationKnown = HypixelLocation.isKnown();
             if (locationKnown) isInSkyblock = HypixelLocation.isSkyBlock();
-            if (isOnHypixel || isInSkyblock) SSUIndicator.tick(client);
+            if (isOnHypixel || isInSkyblock) PerfMeter.tick("SSU users", () -> SSUIndicator.tick(client));
             if (!locationKnown) return;
             if (!isInSkyblock) return;
-            BestiaryHud.tick(client);
-            CorlTimer.corlTimerTick(client);
-            PuffTracker.tick(client);
-            CarryTracker.tick(client);
-            SlayerTracker.tick();
-            HeadRestorer.tick(client);
-            ModFunctions.handleSkyblockExclusiveKeybinds();
-            PartyListParser.INSTANCE.tick();
-            GuildListParser.INSTANCE.tick();
-            CoopListParser.tick(client);
-            SeparatedChat.tickAllMessages();
-            SeparatedChatHud.tick();
-            DailyReminders.tick(client);
+            PerfMeter.tick("Bestiary HUD", () -> BestiaryHud.tick(client));
+            PerfMeter.tick("Corleone Timer", () -> CorlTimer.corlTimerTick(client));
+            PerfMeter.tick("Puff Timer", () -> PuffTracker.tick(client));
+            PerfMeter.tick("Slayer Carry Tracker", () -> CarryTracker.tick(client));
+            PerfMeter.tick("Slayer Tracker", SlayerTracker::tick);
+            PerfMeter.tick("Egg heads", () -> HeadRestorer.tick(client));
+            PerfMeter.tick("Keybinds", ModFunctions::handleSkyblockExclusiveKeybinds);
+            PerfMeter.tick("Party list", () -> PartyListParser.INSTANCE.tick());
+            PerfMeter.tick("Guild list", () -> GuildListParser.INSTANCE.tick());
+            PerfMeter.tick("Co-op list", () -> CoopListParser.tick(client));
+            PerfMeter.tick("System Messages", SeparatedChat::tickAllMessages);
+            PerfMeter.tick("System Messages", SeparatedChatHud::tick);
+            PerfMeter.tick("Daily reminders", () -> DailyReminders.tick(client));
         });
 
         Identifier incomingPhase = SSU.id("incoming");
@@ -218,7 +225,11 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
     }
 
     private static void registerHud(String id, Supplier<HudElement> element) {
-        HudElementRegistry.attachElementAfter(VanillaHudElements.SUBTITLES, SSU.id(id), (context, _) -> HudManager.render(element.get(), context));
+        HudElementRegistry.attachElementAfter(VanillaHudElements.SUBTITLES, SSU.id(id), (context, _) -> renderHud(element.get(), context));
+    }
+
+    private static void renderHud(HudElement element, GuiGraphicsExtractor context) {
+        PerfMeter.frame(element.name, () -> HudManager.render(element, context));
     }
 
     // A chat message with its color codes stripped once, and filters that run at most once

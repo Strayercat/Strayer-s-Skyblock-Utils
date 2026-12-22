@@ -16,6 +16,7 @@ import com.skyblockutils.utils.ModStyle;
 import com.skyblockutils.utils.SSU;
 import com.skyblockutils.utils.SSUIndicator;
 import com.skyblockutils.utils.SideBarUtils;
+import com.skyblockutils.utils.TickCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
@@ -94,7 +95,7 @@ public class SsuHud {
 
         @Override
         public int height(int width, boolean preview) {
-            return measure(rows(width, preview));
+            return measure(ROWS.get(new RowsKey(width, preview)));
         }
 
         @Override
@@ -105,7 +106,7 @@ public class SsuHud {
         @Override
         public boolean isActive() {
             Minecraft client = Minecraft.getInstance();
-            return !isVisible || client.player == null || getHudLines(client, SideBarUtils.location).size() <= 2;
+            return !isVisible || client.player == null || HUD_LINES.get(true).size() <= 2;
         }
 
         @Override
@@ -137,9 +138,15 @@ public class SsuHud {
     private record Row(FormattedCharSequence text, boolean divider) {
     }
 
-    private static List<Row> rows(int width, boolean preview) {
+    private record RowsKey(int width, boolean preview) {
+    }
+
+    private static final TickCache<Boolean, List<HudLine>> HUD_LINES = new TickCache<>(_ -> getHudLines(Minecraft.getInstance(), SideBarUtils.location));
+    private static final TickCache<RowsKey, List<Row>> ROWS = new TickCache<>(key -> buildRows(key.width(), key.preview()));
+
+    private static List<Row> buildRows(int width, boolean preview) {
         Minecraft client = Minecraft.getInstance();
-        List<HudLine> lines = client.player == null && preview ? sampleLines() : getHudLines(client, SideBarUtils.location);
+        List<HudLine> lines = client.player == null && preview ? sampleLines() : HUD_LINES.get(true);
 
         List<Row> rows = new ArrayList<>();
         int wrapWidth = width - TEXT_INSET * 2;
@@ -165,7 +172,7 @@ public class SsuHud {
     }
 
     private static void renderHud(HudContext ctx) {
-        List<Row> rows = rows(ctx.width, ctx.preview);
+        List<Row> rows = ROWS.get(new RowsKey(ctx.width, ctx.preview));
         int accent = ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.MAIN);
 
         ctx.panel(0, 0, ctx.width, ctx.height, CORNER_RADIUS, COLOR_BACKGROUND, accent);
