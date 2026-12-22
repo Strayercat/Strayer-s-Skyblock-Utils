@@ -2,8 +2,6 @@ package com.skyblockutils.features.guild;
 
 import com.skyblockutils.utils.ChatListScanner;
 import com.skyblockutils.utils.SSUIndicator;
-import com.skyblockutils.utils.TextUtils;
-import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,8 +42,8 @@ public class GuildListParser extends ChatListScanner {
         rescanAt = 0;
     }
 
-    public void observeMessage(Component message) {
-        for (String line : TextUtils.strip(message).split("\n")) {
+    public void observeMessage(String cleanMessage) {
+        for (String line : cleanMessage.split("\n")) {
             String text = line.trim();
             if (SELF_REMOVED.matcher(text).matches()) {
                 members.clear();

@@ -29,8 +29,8 @@ public class AutoRejoin {
     public static String detectCurrentFloor() {
         String floor = matchFloor(SideBarUtils.location);
         if (!floor.isEmpty()) return floor;
-        for (String line : SideBarUtils.getSidebarLines()) {
-            floor = matchFloor(line.replaceAll("(?i)§.", ""));
+        for (SideBarUtils.Line line : SideBarUtils.lines()) {
+            floor = matchFloor(line.clean());
             if (!floor.isEmpty()) return floor;
         }
         return "";

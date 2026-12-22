@@ -11,6 +11,7 @@ import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.features.hud.layout.HudContext;
 import com.skyblockutils.features.hud.layout.HudElement;
 import com.skyblockutils.features.hud.layout.HudLayoutEntry;
+import com.skyblockutils.features.inventory.TooltipHints;
 import com.skyblockutils.features.inventory.ButtonIcons;
 import com.skyblockutils.utils.ModStyle;
 import com.skyblockutils.utils.OnScreenNotification;
@@ -209,24 +210,20 @@ public final class RecipeHud {
         ItemTooltipCallback.EVENT.register((stack, _, _, lines) -> {
             if (!ModConfig.INSTANCE.recipeHud || !StrayersSkyblockUtilsClient.isInSkyblock) return;
             if (ControllerSupport.hintUnavailable(ModKeyBindings.RECIPE_KEY) || !isPinTarget(stack)) return;
-            int main = ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.MAIN);
-            Component key = ControllerSupport.keyHint(ModKeyBindings.RECIPE_KEY, ControllerSupport.Glyph.PIN_RECIPE);
             boolean pinned = isPinned(TextUtils.clean(resultOf(stack).getHoverName()));
-            lines.add(Component.literal("[SSU] ").withColor(main)
-                    .append(Component.literal("Press ").withStyle(ChatFormatting.GRAY))
-                    .append(key)
-                    .append(Component.literal(pinned ? " to unpin this recipe" : " to pin this recipe").withStyle(ChatFormatting.GRAY)));
+            lines.add(TooltipHints.press(ModKeyBindings.RECIPE_KEY, ControllerSupport.Glyph.PIN_RECIPE, pinned ? "unpin this recipe" : "pin this recipe"));
             if (ControllerSupport.active()) return;
-            lines.add(Component.literal("[SSU] ").withColor(main)
-                    .append(Component.literal("Hold ").withStyle(ChatFormatting.GRAY))
-                    .append(key.copy())
-                    .append(Component.literal(" + ").withStyle(ChatFormatting.GRAY))
+            Component key = ControllerSupport.keyHint(ModKeyBindings.RECIPE_KEY, ControllerSupport.Glyph.PIN_RECIPE);
+            lines.add(TooltipHints.line()
+                    .append(TooltipHints.gray("Hold "))
+                    .append(key)
+                    .append(TooltipHints.gray(" + "))
                     .append(Component.literal("← →").withStyle(ChatFormatting.YELLOW))
-                    .append(Component.literal(" to switch, ").withStyle(ChatFormatting.GRAY))
+                    .append(TooltipHints.gray(" to switch, "))
                     .append(key.copy())
-                    .append(Component.literal(" + ").withStyle(ChatFormatting.GRAY))
+                    .append(TooltipHints.gray(" + "))
                     .append(Component.literal("Delete").withStyle(ChatFormatting.YELLOW))
-                    .append(Component.literal(" to unpin").withStyle(ChatFormatting.GRAY)));
+                    .append(TooltipHints.gray(" to unpin")));
         });
     }
 

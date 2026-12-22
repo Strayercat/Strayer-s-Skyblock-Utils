@@ -16,7 +16,6 @@ import com.skyblockutils.utils.ModStyle;
 import com.skyblockutils.utils.SSU;
 import com.skyblockutils.utils.SSUIndicator;
 import com.skyblockutils.utils.SideBarUtils;
-import com.skyblockutils.utils.TextUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
@@ -293,16 +292,7 @@ public class SsuHud {
     private static void addSidebarSection(List<HudLine> lines, boolean preceded) {
         if (preceded) addDivider(lines);
 
-        List<String> scoreboardLines = SideBarUtils.getSidebarLines().stream()
-                .filter(line -> !line.replaceAll("(?i)§.", "").trim().isEmpty()
-                        && !TextUtils.clean(line).matches("\\d{2}/\\d{2}/\\d{2} .*")
-                        && !TextUtils.clean(line).matches("www.hypixel.net"))
-                .map(String::trim)
-                .toList();
-
-        for (String line : scoreboardLines) {
-            lines.add(HudLine.of(line, 0xFFFFFFFF));
-        }
+        for (String line : SideBarUtils.contentLines()) lines.add(HudLine.of(line.trim(), 0xFFFFFFFF));
     }
 
     private static void addPartySection(List<HudLine> lines, boolean preceded) {

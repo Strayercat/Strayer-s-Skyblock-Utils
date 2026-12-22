@@ -78,7 +78,7 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
     public void onInitializeClient() {
         ModKeyBindings.init();
         ChatBlockRouter.setReleaseSink(message -> {
-            if (passesChatFilters(message, false)) Minecraft.getInstance().gui.hud.getChat().addServerSystemMessage(EmojiRegistry.withEmojis(message));
+            if (passesChatFilters(new Incoming(message), false)) Minecraft.getInstance().gui.hud.getChat().addServerSystemMessage(EmojiRegistry.withEmojis(message));
         });
         ChatBlockRouter.setHoldAll(() -> isInSkyblock);
         ChatBlockRouter.register(
@@ -135,6 +135,7 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
             OnScreenNotification.tick();
             ControllerDetector.tick();
             ObviousGemstones.tick(client);
+            F7VoidLava.tick(client);
             CustomBreakingAnimation.tick();
             ScreenOpener.tick();
             ModFunctions.handleNonSkyblockExclusiveKeybinds(client);
@@ -176,8 +177,9 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
         Identifier incomingPhase = SSU.id("incoming");
         ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(incomingPhase, Event.DEFAULT_PHASE);
         ClientReceiveMessageEvents.ALLOW_GAME.register(incomingPhase, (message, overlay) -> {
-            SeparatedChat.beginIncoming(message, overlay);
-            MessageLogger.handleMessage(message, overlay);
+            String clean = overlay ? "" : TextUtils.clean(message);
+            SeparatedChat.beginIncoming(clean, overlay);
+            MessageLogger.handleMessage(clean, overlay);
             return true;
         });
 
@@ -191,13 +193,12 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
         });
 
         ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
+            Incoming incoming = new Incoming(message);
             if (!overlay) {
-                GuildListParser.INSTANCE.observeMessage(message);
-                Filtered filtered = new Filtered(message);
-                if (!ChatBlockRouter.handle(message, filtered::get)) return false;
-                return passesChatFilters(message, false, filtered);
+                GuildListParser.INSTANCE.observeMessage(incoming.clean);
+                if (!ChatBlockRouter.handle(message, incoming.clean, incoming::isFilteredOut)) return false;
             }
-            return passesChatFilters(message, true);
+            return passesChatFilters(incoming, overlay);
         });
 
         ClientSendMessageEvents.MODIFY_CHAT.register(ChatModifications::prepareOutgoingChat);
@@ -220,24 +221,26 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
         HudElementRegistry.attachElementAfter(VanillaHudElements.SUBTITLES, SSU.id(id), (context, _) -> HudManager.render(element.get(), context));
     }
 
-    private static final class Filtered {
+    // A chat message with its color codes stripped once, and filters that run at most once
+    private static final class Incoming {
         private final Component message;
-        private Boolean value;
+        private final String clean;
+        private Boolean filteredOut;
 
-        private Filtered(Component message) {
+        private Incoming(Component message) {
             this.message = message;
+            this.clean = TextUtils.clean(message);
         }
 
-        private boolean get() {
-            if (value == null) value = isFilteredOut(message);
-            return value;
+        private boolean isFilteredOut() {
+            if (filteredOut == null) filteredOut = StrayersSkyblockUtilsClient.isFilteredOut(message, clean);
+            return filteredOut;
         }
     }
 
-    private static boolean isFilteredOut(Component message) {
+    private static boolean isFilteredOut(Component message, String cleanMessage) {
         if (!isInSkyblock) return false;
 
-        String cleanMessage = TextUtils.clean(message);
         boolean spookyFestMessage = SpookyMessageHandler.handleMessage(message);
         boolean chatFilter = !ChatFilter.filterMessages(cleanMessage);
         boolean eggMessage = EggClickFilter.handleMessage(cleanMessage);
@@ -245,14 +248,10 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
         return !chatFilter || !eggMessage || !spookyFestMessage || !stashMessage;
     }
 
-    private static boolean passesChatFilters(Component message, boolean overlay) {
-        return passesChatFilters(message, overlay, new Filtered(message));
-    }
-
-    private static boolean passesChatFilters(Component message, boolean overlay, Filtered filtered) {
+    private static boolean passesChatFilters(Incoming incoming, boolean overlay) {
         if (!isInSkyblock) return true;
-        if (filtered.get()) return false;
-        return SeparatedChat.handleMessage(message, overlay);
+        if (incoming.isFilteredOut()) return false;
+        return SeparatedChat.handleMessage(incoming.message, incoming.clean, overlay);
     }
 
     private static void handleGameMessage(Component message) {

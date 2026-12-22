@@ -1,6 +1,7 @@
 package com.skyblockutils.mixin.client;
 
 import com.skyblockutils.features.hud.ScreenshotManager;
+import com.skyblockutils.features.hud.layout.HudManager;
 import com.skyblockutils.utils.OnScreenNotification;
 import com.skyblockutils.utils.ZoomState;
 import net.minecraft.client.DeltaTracker;
@@ -24,8 +25,14 @@ public class GameRendererMixin {
         }
     }
 
+    @Inject(at = @At("HEAD"), method = "extract")
+    private void ssu$beginHudFrame(DeltaTracker deltaTracker, boolean advanceGameTime, CallbackInfo ci) {
+        HudManager.beginFrame();
+    }
+
     @Inject(at = @At("TAIL"), method = "extract")
     private void ssu$extractTopLayer(DeltaTracker deltaTracker, boolean advanceGameTime, CallbackInfo ci) {
+        HudManager.endFrame();
         Minecraft mc = Minecraft.getInstance();
         if (!mc.isGameLoadFinished()) return;
 

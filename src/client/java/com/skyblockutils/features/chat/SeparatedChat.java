@@ -28,14 +28,13 @@ public class SeparatedChat {
     private static boolean incomingSeparates = false;
     private static boolean incomingRouted = false;
 
-    public static void beginIncoming(Component message, boolean overlay) {
+    public static void beginIncoming(String cleanMessage, boolean overlay) {
         incomingRouted = false;
         if (overlay) {
             incomingKey = null;
             incomingSeparates = false;
             return;
         }
-        String cleanMessage = TextUtils.clean(message);
         incomingKey = rewriteKey(cleanMessage);
         incomingSeparates = StrayersSkyblockUtilsClient.isInSkyblock && separates(cleanMessage);
     }
@@ -46,10 +45,9 @@ public class SeparatedChat {
         incomingRouted = false;
     }
 
-    public static boolean handleMessage(Component message, boolean overlay) {
+    public static boolean handleMessage(Component message, String cleanMessage, boolean overlay) {
         if (overlay) return true;
         if (!SeparatedChatHud.separatingHere()) return true;
-        String cleanMessage = TextUtils.clean(message);
         if (!separates(cleanMessage)) return true;
         if (incomingRouted && rewriteKey(cleanMessage).equals(incomingKey)) return false;
 

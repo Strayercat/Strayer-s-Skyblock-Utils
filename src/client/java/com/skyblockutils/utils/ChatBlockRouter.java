@@ -71,16 +71,15 @@ public final class ChatBlockRouter {
         holdAll = supplier;
     }
 
-    public static boolean handle(Component message, BooleanSupplier hiddenByFilters) {
+    public static boolean handle(Component message, String text, BooleanSupplier hiddenByFilters) {
         long now = System.currentTimeMillis();
-        String text = TextUtils.clean(message);
 
         if (text.contains("\n")) {
             flush();
             return !handleInlineBlock(message);
         }
 
-        boolean separator = ChatSeparator.is(message);
+        boolean separator = ChatSeparator.is(message, text);
 
         switch (state) {
             case IDLE -> {
@@ -160,7 +159,7 @@ public final class ChatBlockRouter {
         List<Component> lines = new ArrayList<>();
         for (Component line : splitLines(message)) {
             String lineText = TextUtils.clean(line);
-            if (ChatSeparator.is(line)) continue;
+            if (ChatSeparator.is(line, lineText)) continue;
             if (lines.isEmpty() && lineText.isEmpty()) continue;
             lines.add(line);
         }

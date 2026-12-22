@@ -6,8 +6,7 @@ import net.minecraft.network.chat.Style;
 import java.util.Optional;
 
 public class ChatSeparator {
-    public static boolean is(Component message) {
-        String text = TextUtils.clean(message);
+    public static boolean is(Component message, String text) {
         if (!text.isEmpty()) return text.length() >= 5 && text.chars().allMatch(c -> c == '-' || c == '▬');
 
         return message.visit((style, segment) ->

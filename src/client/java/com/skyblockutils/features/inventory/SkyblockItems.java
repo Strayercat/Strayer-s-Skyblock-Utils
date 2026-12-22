@@ -1,5 +1,6 @@
 package com.skyblockutils.features.inventory;
 
+import com.skyblockutils.utils.TextUtils;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -303,7 +304,7 @@ public final class SkyblockItems {
                 if (id.isEmpty()) continue;
                 list.add(new SbItem(
                         id,
-                        string(item, "name").replaceAll("§.", ""),
+                        TextUtils.strip(string(item, "name")),
                         string(item, "tier"),
                         string(item, "material"),
                         item.has("durability") ? item.get("durability").getAsInt() : 0,

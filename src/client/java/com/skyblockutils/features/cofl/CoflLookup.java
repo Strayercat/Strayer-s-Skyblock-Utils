@@ -8,16 +8,14 @@ import com.skyblockutils.StrayersSkyblockUtilsClient;
 import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.features.browser.InGameBrowser;
 import com.skyblockutils.features.inventory.SkyblockItems;
+import com.skyblockutils.features.inventory.TooltipHints;
 import com.skyblockutils.features.wiki.WikiLookup;
 import com.skyblockutils.utils.FuzzySearch;
-import com.skyblockutils.utils.ModStyle;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
@@ -39,11 +37,7 @@ public final class CoflLookup {
         ItemTooltipCallback.EVENT.register((stack, _, _, lines) -> {
             if (!ModConfig.INSTANCE.coflTooltipHint || !StrayersSkyblockUtilsClient.isInSkyblock) return;
             if (ControllerSupport.hintUnavailable(ModKeyBindings.COFL_KEY) || tag(stack).isEmpty()) return;
-            int main = ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.MAIN);
-            lines.add(Component.literal("[SSU] ").withColor(main)
-                    .append(Component.literal("Press ").withStyle(ChatFormatting.GRAY))
-                    .append(ControllerSupport.keyHint(ModKeyBindings.COFL_KEY, ControllerSupport.Glyph.COFL))
-                    .append(Component.literal(" to open SkyCofl").withStyle(ChatFormatting.GRAY)));
+            lines.add(TooltipHints.press(ModKeyBindings.COFL_KEY, ControllerSupport.Glyph.COFL, "open SkyCofl"));
         });
     }
 

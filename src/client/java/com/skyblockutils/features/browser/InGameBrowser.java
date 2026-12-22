@@ -3,7 +3,6 @@ package com.skyblockutils.features.browser;
 import com.skyblockutils.ModFunctions;
 import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.utils.ScreenOpener;
-import net.dimaskama.mcef.api.MCEFApi;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -15,19 +14,11 @@ import java.net.URI;
 public final class InGameBrowser {
     private static final String BROWSER_MOD = "mcef-modern";
 
-    private static boolean preloaded;
-
     private InGameBrowser() {
     }
 
     public static boolean available() {
         return ModConfig.INSTANCE.browserInGame && FabricLoader.getInstance().isModLoaded(BROWSER_MOD);
-    }
-
-    public static void tick() {
-        if (preloaded || !ModConfig.INSTANCE.browserPreload || !available()) return;
-        preloaded = true;
-        MCEFApi.initialize();
     }
 
     public static void open(String url, Screen parent) {

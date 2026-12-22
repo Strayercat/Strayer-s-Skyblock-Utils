@@ -1,5 +1,6 @@
 package com.skyblockutils.dev;
 
+import com.skyblockutils.utils.TextUtils;
 import com.skyblockutils.ModFunctions;
 import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.features.chat.ChatLayout;
@@ -72,7 +73,7 @@ public final class LogHud {
         for (MessageFeed.HistoryEntry entry : FEED.history()) {
             for (ChatLayout.ParsedLine line : entry.message().lines()) {
                 if (line.type() == ChatLayout.LineType.SEPARATOR) continue;
-                String text = line.component().getString().replaceAll("§.", "").strip();
+                String text = TextUtils.strip(line.component()).strip();
                 if (!text.isEmpty()) lines.add(text);
             }
         }

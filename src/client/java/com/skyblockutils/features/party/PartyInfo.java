@@ -19,6 +19,14 @@ public class PartyInfo {
         return isInParty || leader != null || !members.isEmpty();
     }
 
+    public static boolean isMember(String name) {
+        if (name.equalsIgnoreCase(leader)) return true;
+        for (String member : members) {
+            if (member.equalsIgnoreCase(name)) return true;
+        }
+        return false;
+    }
+
     public static boolean isLeader() {
         return !isInParty || leader == null || !leader.equalsIgnoreCase(Minecraft.getInstance().getUser().getName());
     }

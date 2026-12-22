@@ -1,5 +1,7 @@
 package com.skyblockutils.mixin.client;
 
+import com.skyblockutils.ModFunctions;
+import com.skyblockutils.features.PuffTracker;
 import com.skyblockutils.features.coop.CoopListParser;
 import com.skyblockutils.features.hud.BestiaryHud;
 import com.skyblockutils.render.HeadRestorer;
@@ -13,17 +15,49 @@ import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
 import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundTakeItemEntityPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.entity.BlockEntityTypes;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPacketListenerMixin {
+    @Unique private long ssu$lastTimeUpdate = -1;
+    @Unique private long ssu$lastWorldTime = -1;
+
+    @Inject(method = "handleSetTime", at = @At("HEAD"))
+    private void ssu$measureTps(ClientboundSetTimePacket packet, CallbackInfo ci) {
+        long now = System.currentTimeMillis();
+        long worldTime = packet.gameTime();
+
+        if (ssu$lastTimeUpdate != -1 && ssu$lastWorldTime != -1) {
+            long ticksPassed = worldTime - ssu$lastWorldTime;
+            long msPassed = now - ssu$lastTimeUpdate;
+            if (ticksPassed > 0 && msPassed > 0) ModFunctions.tps = Math.min(20f, ticksPassed / (msPassed / 1000f));
+        }
+
+        ssu$lastTimeUpdate = now;
+        ssu$lastWorldTime = worldTime;
+    }
+
+    @Inject(method = "handleRemoveEntities", at = @At("HEAD"))
+    private void ssu$trackPuffDespawn(ClientboundRemoveEntitiesPacket packet, CallbackInfo ci) {
+        for (int entityId : packet.getEntityIds()) PuffTracker.handleEntityDespawn(entityId);
+    }
+
+    @Inject(method = "handleSetEntityData", at = @At("TAIL"))
+    private void ssu$trackPuffData(ClientboundSetEntityDataPacket packet, CallbackInfo ci) {
+        PuffTracker.handleMetadataPacket(packet.id());
+    }
+
     @Inject(method = "handleOpenScreen", at = @At("HEAD"), cancellable = true)
     private void ssu$hideCoopMenu(ClientboundOpenScreenPacket packet, CallbackInfo ci) {
         if (!Minecraft.getInstance().isSameThread()) return;

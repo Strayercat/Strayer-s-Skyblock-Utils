@@ -83,7 +83,6 @@ SSU keeps its files in `config/SSU/` (config, chat filters, button layouts and c
 - **In-game browser**: pages open inside the game instead of your normal browser
     - The browser engine is downloaded the first time you use it
     - `Ctrl + O` opens the page in your normal browser, `Ctrl + Scroll` or `Ctrl + -/=/0` zooms, `Esc` closes it
-    - Can be preloaded when you join SkyBlock so pages open instantly (~150 MB RAM)
     - Turn it off in the **General** tab to always use your normal browser
 
 </details>

@@ -1,12 +1,8 @@
 package com.skyblockutils.features.hud;
 
-import com.google.common.collect.ImmutableMultimap;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.properties.Property;
-import com.mojang.authlib.properties.PropertyMap;
 import com.skyblockutils.ModFunctions;
 import com.skyblockutils.StrayersSkyblockUtilsClient;
 import com.skyblockutils.config.ModConfig;
@@ -15,6 +11,7 @@ import com.skyblockutils.features.hud.layout.HudElement;
 import com.skyblockutils.features.hud.layout.HudLayoutEntry;
 import com.skyblockutils.hypixel.HypixelLocation;
 import com.skyblockutils.utils.ClipboardUtils;
+import com.skyblockutils.utils.CustomHeads;
 import com.skyblockutils.utils.ModStyle;
 import com.skyblockutils.utils.SSUIndicator;
 import com.skyblockutils.utils.SideBarUtils;
@@ -37,13 +34,11 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
-import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
@@ -374,13 +369,7 @@ public class BestiaryHud {
     }
 
     private static ItemStack skullIcon(String url) {
-        String json = "{\"textures\":{\"SKIN\":{\"url\":\"" + url + "\"}}}";
-        String value = Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
-        PropertyMap properties = new PropertyMap(ImmutableMultimap.of("textures", new Property("textures", value)));
-        UUID id = UUID.nameUUIDFromBytes(url.getBytes(StandardCharsets.UTF_8));
-        ItemStack stack = new ItemStack(Items.PLAYER_HEAD);
-        stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(new GameProfile(id, "SSUBestiary", properties)));
-        return stack;
+        return CustomHeads.item(CustomHeads.profileFromUrl(url, "SSUBestiary"));
     }
 
     private static List<BestiaryEntity> shown(boolean preview) {
@@ -619,8 +608,8 @@ public class BestiaryHud {
 
     private static void trackPurse(long now) {
         long purse = -1;
-        for (String line : SideBarUtils.getSidebarLines()) {
-            Matcher m = PURSE.matcher(TextUtils.clean(line).replaceAll("[^\\x20-\\x7E]", ""));
+        for (SideBarUtils.Line line : SideBarUtils.lines()) {
+            Matcher m = PURSE.matcher(line.clean().replaceAll("[^\\x20-\\x7E]", ""));
             if (!m.find()) continue;
             purse = Long.parseLong(m.group(1).replace(",", ""));
             break;

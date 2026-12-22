@@ -1,33 +1,25 @@
 package com.skyblockutils.features.slayer;
 
-import com.google.common.collect.ImmutableMultimap;
-import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.properties.Property;
-import com.mojang.authlib.properties.PropertyMap;
 import com.skyblockutils.StrayersSkyblockUtilsClient;
 import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.features.hud.BestiaryHud;
 import com.skyblockutils.features.hud.layout.HudContext;
 import com.skyblockutils.features.hud.layout.HudElement;
 import com.skyblockutils.features.hud.layout.HudLayoutEntry;
+import com.skyblockutils.utils.CustomHeads;
 import com.skyblockutils.utils.ModStyle;
 import com.skyblockutils.utils.SideBarUtils;
 import com.skyblockutils.utils.TextUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.ResolvableProfile;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -63,7 +55,7 @@ public class SlayerTracker {
         }
 
         ItemStack icon() {
-            if (icon == null) icon = skin == null ? new ItemStack(Items.ZOMBIE_HEAD) : skull(skin);
+            if (icon == null) icon = skin == null ? new ItemStack(Items.ZOMBIE_HEAD) : CustomHeads.item(CustomHeads.profileFromUrl(skin, "SSUSlayer"));
             return icon;
         }
 
@@ -135,15 +127,15 @@ public class SlayerTracker {
     private static long lastKillAt = 0;
 
     public static void tick() {
-        List<String> lines = SideBarUtils.getSidebarLines();
+        List<SideBarUtils.Line> lines = SideBarUtils.lines();
         if (lines.isEmpty() || SideBarUtils.isNotReady()) return;
 
         String slayer = null;
         String status = "";
         for (int i = 0; i < lines.size(); i++) {
-            if (!clean(lines.get(i)).equals("Slayer Quest")) continue;
-            if (i + 1 < lines.size()) slayer = clean(lines.get(i + 1));
-            if (i + 2 < lines.size()) status = clean(lines.get(i + 2));
+            if (!clean(lines.get(i).clean()).equals("Slayer Quest")) continue;
+            if (i + 1 < lines.size()) slayer = clean(lines.get(i + 1).clean());
+            if (i + 2 < lines.size()) status = clean(lines.get(i + 2).clean());
             break;
         }
 
@@ -303,16 +295,6 @@ public class SlayerTracker {
     private static ItemStack icon(String slayer) {
         SlayerType type = SlayerType.fromBoss(slayer);
         return type == null ? DEFAULT_ICON : type.icon();
-    }
-
-    private static ItemStack skull(String url) {
-        String json = "{\"textures\":{\"SKIN\":{\"url\":\"" + url + "\"}}}";
-        String value = Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
-        PropertyMap properties = new PropertyMap(ImmutableMultimap.of("textures", new Property("textures", value)));
-        UUID id = UUID.nameUUIDFromBytes(url.getBytes(StandardCharsets.UTF_8));
-        ItemStack stack = new ItemStack(Items.PLAYER_HEAD);
-        stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(new GameProfile(id, "SSUSlayer", properties)));
-        return stack;
     }
 
     private static String number(long value) {

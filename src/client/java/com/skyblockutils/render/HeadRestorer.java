@@ -1,11 +1,8 @@
 package com.skyblockutils.render;
 
-import com.google.common.collect.ImmutableMultimap;
-import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.properties.Property;
-import com.mojang.authlib.properties.PropertyMap;
 import com.skyblockutils.hypixel.HypixelLocation;
 import com.skyblockutils.mixin.client.SkullBlockEntityAccessor;
+import com.skyblockutils.utils.CustomHeads;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -22,17 +19,14 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.storage.TagValueInput;
 import org.jspecify.annotations.Nullable;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 
 public final class HeadRestorer {
     private static final String EGG_TEXTURE_URL = "http://textures.minecraft.net/texture/98c5530c2c856e30b11fb22c711117b073fd8333ae06c9fd1c697c4af4a0ccc9";
-    private static final ResolvableProfile EGG_PROFILE = createEggProfile();
+    private static final ResolvableProfile EGG_PROFILE = CustomHeads.profileFromUrl(EGG_TEXTURE_URL, "SSUEgg");
 
     private static final Set<BlockPos> AWAITING = new HashSet<>();
     private static @Nullable ClientLevel trackedLevel;
@@ -111,11 +105,4 @@ public final class HeadRestorer {
         return state.is(Blocks.PLAYER_HEAD) || state.is(Blocks.PLAYER_WALL_HEAD);
     }
 
-    private static ResolvableProfile createEggProfile() {
-        String json = "{\"textures\":{\"SKIN\":{\"url\":\"" + EGG_TEXTURE_URL + "\"}}}";
-        String value = Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
-        PropertyMap properties = new PropertyMap(ImmutableMultimap.of("textures", new Property("textures", value)));
-        UUID id = UUID.nameUUIDFromBytes(EGG_TEXTURE_URL.getBytes(StandardCharsets.UTF_8));
-        return ResolvableProfile.createResolved(new GameProfile(id, "SSUEgg", properties));
-    }
 }

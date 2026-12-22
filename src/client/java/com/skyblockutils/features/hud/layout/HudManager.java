@@ -31,10 +31,16 @@ public final class HudManager {
 
     private static final Set<HudElement> resolving = new HashSet<>();
 
+    private static final Map<HudElement, Size> frameSizes = new HashMap<>();
+    private static boolean inFrame = false;
+
     private static List<HudElement> elements;
     private static String editLocation = HudLocations.DEFAULT;
 
     private HudManager() {
+    }
+
+    private record Size(int width, int height) {
     }
 
     public record Bounds(float x, float y, float scale, int width, int height) {
@@ -305,14 +311,41 @@ public final class HudManager {
         return isShowing(element);
     }
 
+    // Sizes are only kept while a frame is being drawn, so clicks and newly opened screens never see an old one
+    public static void beginFrame() {
+        frameSizes.clear();
+        inFrame = true;
+    }
+
+    public static void endFrame() {
+        inFrame = false;
+        frameSizes.clear();
+    }
+
+    private static Size size(HudElement element, boolean preview) {
+        if (!inFrame || preview || isEditing()) return measure(element, preview);
+        Size size = frameSizes.get(element);
+        if (size == null) {
+            size = measure(element, false);
+            frameSizes.put(element, size);
+        }
+        return size;
+    }
+
+    private static Size measure(HudElement element, boolean preview) {
+        int width = Math.max(1, element.contentWidth(layoutWidth(element, preview)));
+        return new Size(width, Math.max(1, element.height(width, preview)));
+    }
+
     public static Bounds bounds(HudElement element, boolean preview) {
         Minecraft mc = Minecraft.getInstance();
         int screenWidth = mc.getWindow().getGuiScaledWidth();
         int screenHeight = mc.getWindow().getGuiScaledHeight();
         HudLayoutEntry layout = layout(element);
 
-        int width = Math.max(1, element.contentWidth(layoutWidth(element, preview)));
-        int height = Math.max(1, element.height(width, preview));
+        Size size = size(element, preview);
+        int width = size.width();
+        int height = size.height();
         float scale = Math.min(layout.scale, Math.min(screenWidth / (float) width, screenHeight / (float) height));
         float scaledWidth = width * scale;
         float scaledHeight = height * scale;

@@ -1,14 +1,11 @@
 package com.skyblockutils.features.inventory;
 
-import com.google.common.collect.ImmutableMultimap;
-import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.properties.Property;
-import com.mojang.authlib.properties.PropertyMap;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import com.skyblockutils.features.chat.emoji.EmojiRegistry;
 import com.skyblockutils.mixin.client.ModelManagerAccessor;
+import com.skyblockutils.utils.CustomHeads;
 import com.skyblockutils.utils.SSU;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -32,7 +29,6 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
 
 public final class ButtonIcons {
     public record Icon(ItemStack item, Identifier sprite, String glyph) {
@@ -74,7 +70,7 @@ public final class ButtonIcons {
         try {
             return switch (type) {
                 case "sprite" -> new Icon(ItemStack.EMPTY, value.contains(":") ? Identifier.parse(value) : SSU.id(value), null);
-                case "head" -> new Icon(head(ResolvableProfile.createUnresolved(value)), null, null);
+                case "head" -> new Icon(CustomHeads.item(ResolvableProfile.createUnresolved(value)), null, null);
                 case "texture" -> new Icon(textureHead(value), null, null);
                 case "skyblock" -> {
                     SkyblockItems.SbItem item = SkyblockItems.get(value);
@@ -116,16 +112,8 @@ public final class ButtonIcons {
         return item == Items.AIR ? new ItemStack(Items.BARRIER) : new ItemStack(item);
     }
 
-    private static ItemStack head(ResolvableProfile profile) {
-        ItemStack stack = new ItemStack(Items.PLAYER_HEAD);
-        stack.set(DataComponents.PROFILE, profile);
-        return stack;
-    }
-
     public static ItemStack textureHead(String value) {
-        PropertyMap properties = new PropertyMap(ImmutableMultimap.of("textures", new Property("textures", value)));
-        UUID id = UUID.nameUUIDFromBytes(value.getBytes(StandardCharsets.UTF_8));
-        return head(ResolvableProfile.createResolved(new GameProfile(id, "SSUButton", properties)));
+        return CustomHeads.item(CustomHeads.profileFromTexture(value, "SSUButton"));
     }
 
     public static ItemStack ownHead() {
@@ -134,7 +122,7 @@ public final class ButtonIcons {
         if (client.player == null || client.getConnection() == null) return new ItemStack(Items.PLAYER_HEAD);
         PlayerInfo info = client.getConnection().getPlayerInfo(client.player.getUUID());
         if (info == null) return new ItemStack(Items.PLAYER_HEAD);
-        ownHead = head(ResolvableProfile.createResolved(info.getProfile()));
+        ownHead = CustomHeads.item(ResolvableProfile.createResolved(info.getProfile()));
         return ownHead;
     }
 

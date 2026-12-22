@@ -40,8 +40,6 @@ public class ModConfig {
     public boolean tooltipScrolling = true;
     public boolean controllerDetectNotice = true;
     public int tooltipScale = 100;
-    @SerializedName(value = "browserPreload", alternate = "wikiPreload")
-    public boolean browserPreload = true;
     public boolean chatFiltersEnabled = true;
     public boolean partyInviteNotifications = true;
     public boolean boopPartyInvites = true;

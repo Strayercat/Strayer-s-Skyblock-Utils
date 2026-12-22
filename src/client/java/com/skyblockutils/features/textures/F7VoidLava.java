@@ -34,14 +34,18 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 
 public class F7VoidLava {
     private static final Identifier STILL_ID =
             SSU.id("block/void_lava_still");
     private static final Identifier FLOW_ID =
             SSU.id("block/void_lava_flow");
+
+    private static final Set<String> WITHER_BOSSES = Set.of("Maxor", "Storm", "Goldor", "Necron");
+
+    // Updated once per tick, read for every lava block on the chunk building threads
+    private static volatile boolean active = false;
 
     private static TextureAtlasSprite voidStillSprite;
     private static TextureAtlasSprite voidFlowSprite;
@@ -55,7 +59,7 @@ public class F7VoidLava {
             @Override
             public void renderFluid(@NotNull FluidRenderer fluidRenderer, @NotNull BlockPos pos, @NotNull BlockAndTintGetter level,
                                     FluidRenderer.@NotNull Output output, @NotNull BlockState blockState, @NotNull FluidState fluidState) {
-                if (!shouldOverride()) {
+                if (!active) {
                     FluidRenderHandler.super.renderFluid(fluidRenderer, pos, level, output, blockState, fluidState);
                     return;
                 }
@@ -80,16 +84,15 @@ public class F7VoidLava {
         voidFlowSprite = atlas.getSprite(FLOW_ID);
     }
 
-    private static boolean shouldOverride() {
-        Optional<String> bossBarTitle = ((BossHealthOverlayAccessor) Minecraft.getInstance().gui.hud.getBossOverlay())
-                .getEvents().values().stream().findFirst()
-                .map(bossBar -> TextUtils.strip(bossBar.getName()));
+    public static void tick(Minecraft client) {
+        active = ModConfig.INSTANCE.f7VoidLava && isWitherBossUp(client);
+    }
 
-        List<String> allowedTitles = List.of("Maxor", "Storm", "Goldor", "Necron");
-
-        boolean isInF7OrM7 = bossBarTitle.filter(allowedTitles::contains).isPresent();
-
-        return ModConfig.INSTANCE.f7VoidLava && isInF7OrM7;
+    private static boolean isWitherBossUp(Minecraft client) {
+        return ((BossHealthOverlayAccessor) client.gui.hud.getBossOverlay()).getEvents().values().stream().findFirst()
+                .map(bossBar -> TextUtils.strip(bossBar.getName()))
+                .filter(WITHER_BOSSES::contains)
+                .isPresent();
     }
 
     private static void tesselateVoidLava(BlockAndTintGetter level, BlockPos pos, FluidRenderer.Output output,

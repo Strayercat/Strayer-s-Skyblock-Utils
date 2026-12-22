@@ -227,9 +227,6 @@ public final class ConfigScreen {
                 () -> config().inventoryButtons, v -> config().inventoryButtons = v);
         Option<Boolean> browser = toggle("Use In-Game Browser", "Opens the wiki, SkyCofl and SkyCrypt inside the game. Turn off to use your normal browser instead", true,
                 () -> config().browserInGame, v -> config().browserInGame = v);
-        Option<Boolean> preload = toggle("Preload In-Game Browser", "Starts the browser engine when you join SkyBlock so pages open instantly (~150 MB RAM). Pages are still closed when you leave them", true,
-                () -> config().browserPreload, v -> config().browserPreload = v);
-        dependsOn(browser, preload);
 
         return ConfigCategory.createBuilder()
                 .name(Component.literal("Inventory"))
@@ -245,7 +242,6 @@ public final class ConfigScreen {
                         .option(toggle("SkyCofl Tooltip Hint", "Adds a line to SkyBlock item tooltips showing the Open SkyCofl key", true,
                                 () -> config().coflTooltipHint, v -> config().coflTooltipHint = v))
                         .option(browser)
-                        .option(preload)
                         .build())
                 .build();
     }

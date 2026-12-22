@@ -6,11 +6,10 @@ import com.skyblockutils.StrayersSkyblockUtilsClient;
 import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.features.browser.InGameBrowser;
 import com.skyblockutils.features.inventory.SkyblockItems;
+import com.skyblockutils.features.inventory.TooltipHints;
 import com.skyblockutils.utils.FuzzySearch;
-import com.skyblockutils.utils.ModStyle;
 import com.skyblockutils.utils.TextUtils;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.component.DataComponents;
@@ -43,11 +42,7 @@ public final class WikiLookup {
         ItemTooltipCallback.EVENT.register((stack, _, _, lines) -> {
             if (!ModConfig.INSTANCE.wikiTooltipHint || !StrayersSkyblockUtilsClient.isInSkyblock) return;
             if (ControllerSupport.hintUnavailable(ModKeyBindings.WIKI_KEY) || !lookable(stack)) return;
-            int main = ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.MAIN);
-            lines.add(Component.literal("[SSU] ").withColor(main)
-                    .append(Component.literal("Press ").withStyle(ChatFormatting.GRAY))
-                    .append(ControllerSupport.keyHint(ModKeyBindings.WIKI_KEY, ControllerSupport.Glyph.WIKI))
-                    .append(Component.literal(" to open wiki").withStyle(ChatFormatting.GRAY)));
+            lines.add(TooltipHints.press(ModKeyBindings.WIKI_KEY, ControllerSupport.Glyph.WIKI, "open wiki"));
         });
     }
 

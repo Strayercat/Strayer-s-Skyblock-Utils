@@ -13,8 +13,6 @@
     "ChatScreenMixin",
     "ClientPacketListenerMixin",
     "EditBoxMixin",
-    "EntitiesDestroyMixin",
-    "EntityTrackerUpdateMixin",
     "GameRendererMixin",
     "GuiGraphicsExtractorMixin",
     "GuiGraphicsTooltipMixin",
@@ -28,8 +26,7 @@
     "PictureInPictureRendererMixin",
     "RenderTypeFeatureRendererInvoker",
     "SkullBlockEntityAccessor",
-    "SlotMixin",
-    "WorldTimeMixin"
+    "SlotMixin"
   ],
   "injectors": {
     "defaultRequire": 0
@@ -39,8 +36,7 @@
     "CameraMixin",
     "ConnectionMixin",
     "CustomHeadLayerMixin",
-    "EntityColorMixin",
-    "EntityGlowingMixin",
+    "EntityGlowMixin",
     "EntityRendererMixin",
     "HudMixin",
     "HumanoidModelMixin",

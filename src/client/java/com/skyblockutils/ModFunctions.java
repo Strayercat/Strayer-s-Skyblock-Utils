@@ -15,7 +15,6 @@ import com.skyblockutils.features.hud.StashHud;
 import com.skyblockutils.features.inventory.InventoryButtons;
 import com.skyblockutils.features.mining.CorlTimer;
 import com.skyblockutils.features.party.PartyListParser;
-import com.skyblockutils.features.browser.InGameBrowser;
 import com.skyblockutils.features.voice.VoiceChat;
 import com.skyblockutils.features.cofl.CoflLookup;
 import com.skyblockutils.features.hud.RecipeHud;
@@ -106,7 +105,6 @@ public class ModFunctions {
         WikiLookup.tick(Minecraft.getInstance());
         CoflLookup.tick(Minecraft.getInstance());
         RecipeHud.tick(Minecraft.getInstance());
-        InGameBrowser.tick();
     }
 
     public static void handleNonSkyblockExclusiveKeybinds(Minecraft client) {

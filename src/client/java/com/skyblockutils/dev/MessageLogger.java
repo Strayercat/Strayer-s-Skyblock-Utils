@@ -5,8 +5,6 @@ import com.skyblockutils.config.ConfigPaths;
 import com.skyblockutils.features.chat.ChatFilter;
 import com.skyblockutils.features.chat.SeparatedChat;
 import com.skyblockutils.utils.SideBarUtils;
-import com.skyblockutils.utils.TextUtils;
-import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,9 +30,8 @@ public final class MessageLogger {
         DevFeature.LOG_MESSAGES.toggle();
     }
 
-    public static void handleMessage(Component message, boolean overlay) {
+    public static void handleMessage(String clean, boolean overlay) {
         if (overlay || !StrayersSkyblockUtilsClient.isInSkyblock || !DevFeature.LOG_MESSAGES.isEnabled()) return;
-        String clean = TextUtils.clean(message);
         if (clean.isEmpty() || SeparatedChat.isUserMessage(clean) || ChatFilter.matchesAnyFilter(clean)) return;
         save(clean.replace("\n", "\\n"));
     }
