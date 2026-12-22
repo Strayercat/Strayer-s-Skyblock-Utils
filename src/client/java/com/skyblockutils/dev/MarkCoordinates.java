@@ -1,6 +1,4 @@
-package com.skyblockutils.utils;
-
-
+package com.skyblockutils.dev;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;

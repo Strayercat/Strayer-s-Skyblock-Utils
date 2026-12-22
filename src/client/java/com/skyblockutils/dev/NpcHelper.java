@@ -1,4 +1,4 @@
-package com.skyblockutils.utils.dev;
+package com.skyblockutils.dev;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;

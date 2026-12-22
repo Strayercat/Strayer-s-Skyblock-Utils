@@ -4,6 +4,9 @@ import com.skyblockutils.compat.controller.ControllerDetector;
 import com.skyblockutils.config.ConfigScreen;
 import com.skyblockutils.features.inventory.ButtonLayout;
 import com.skyblockutils.config.ModConfig;
+import com.skyblockutils.dev.LogCapture;
+import com.skyblockutils.dev.LogHud;
+import com.skyblockutils.dev.MessageLogger;
 import com.skyblockutils.features.*;
 import com.skyblockutils.features.chat.ChatCommands;
 import com.skyblockutils.features.chat.ChatFilter;
@@ -86,6 +89,7 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
                 TreeGiftNotifications.BLOCK_HANDLER
         );
         ModConfig.load();
+        LogCapture.install();
         ButtonLayout.load();
         HypixelApi.init();
         GuiBlocker.init();
@@ -113,6 +117,7 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
         registerHud("ssu_carry_hud", () -> CarryTracker.ELEMENT);
         registerHud("ssu_slayer_tracker", () -> SlayerTracker.ELEMENT);
         HudElementRegistry.attachElementAfter(VanillaHudElements.SUBTITLES, SSU.id("ssu_system_messages"), (context, _) -> SeparatedChatHud.render(context));
+        HudElementRegistry.attachElementAfter(VanillaHudElements.SUBTITLES, SSU.id("ssu_log_hud"), (context, _) -> LogHud.render(context));
         registerHud("ssu_voice_chat", () -> VoiceHud.ELEMENT);
         registerHud("ssu_stash_hud", () -> StashHud.ELEMENT);
         registerHud("ssu_bestiary_hud", () -> BestiaryHud.ELEMENT);
@@ -138,6 +143,7 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
             GuildListParser.INSTANCE.tickCapture();
             PartyListParser.INSTANCE.tickCapture();
             VoiceChat.tick(client);
+            LogHud.tick();
 
             PawPrints.tick(client);
             SideBarUtils.tick();
@@ -171,6 +177,7 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
         ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(incomingPhase, Event.DEFAULT_PHASE);
         ClientReceiveMessageEvents.ALLOW_GAME.register(incomingPhase, (message, overlay) -> {
             SeparatedChat.beginIncoming(message, overlay);
+            MessageLogger.handleMessage(message, overlay);
             return true;
         });
 

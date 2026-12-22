@@ -146,6 +146,10 @@ public class ModConfig {
     public boolean voiceMuted = false;
     public boolean voiceDeafened = false;
 
+    // Dev
+    public boolean devLogHud = false;
+    public boolean devLogMessages = false;
+
     // Daily reminders
     public boolean dailyReminders = true;
     public Date lastReset = new Date(0);

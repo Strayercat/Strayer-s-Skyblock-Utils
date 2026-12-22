@@ -2,6 +2,7 @@ package com.skyblockutils.utils;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.skyblockutils.dev.DevMode;
 import com.skyblockutils.features.chat.ChatModifications;
 import com.skyblockutils.features.hud.BestiaryHud;
 import com.skyblockutils.features.voice.VoiceChat;
@@ -235,7 +236,7 @@ public class SSUIndicator {
     }
 
     private static boolean isRelevant(String key, long now) {
-        if (tab.contains(key) || partyWatch.contains(key) || guildWatch.contains(key) || coopWatch.contains(key)) return true;
+        if (key.equals(DevMode.ownKey()) || tab.contains(key) || partyWatch.contains(key) || guildWatch.contains(key) || coopWatch.contains(key)) return true;
         Long seen = chatSeen.get(key);
         return seen != null && now - seen <= CHAT_RELEVANCE_MS;
     }
@@ -261,6 +262,10 @@ public class SSUIndicator {
         }
 
         tab = current;
+
+        // Your own name isn't in the tab list while nicked
+        String self = DevMode.ownKey();
+        if (needsQuery(self, now)) queued.add(self);
     }
 
     private static void flush(long now) {
@@ -370,6 +375,7 @@ public class SSUIndicator {
         probation.remove(key);
         nonUsers.remove(key);
         negativeUntil.remove(key);
+        DevMode.onGemReceived(key, color);
     }
 
     private static void markNonUser(String key, long now) {

@@ -110,9 +110,14 @@ public class MessageHud {
         return lines;
     }
 
+    private boolean isHistoryKeyDown() {
+        KeyMapping key = historyKey.get();
+        return key != null && key.isDown();
+    }
+
     public void tick() {
         Minecraft mc = Minecraft.getInstance();
-        boolean keyDown = historyKey.get().isDown();
+        boolean keyDown = isHistoryKeyDown();
 
         if (ignoreUntilRelease) {
             if (!keyDown) ignoreUntilRelease = false;
@@ -153,7 +158,7 @@ public class MessageHud {
     private boolean isPeeking() {
         return historyAvailable()
                 && !ignoreUntilRelease
-                && (historyKey.get().isDown() || heldTicks > 0)
+                && (isHistoryKeyDown() || heldTicks > 0)
                 && Minecraft.getInstance().gui.screen() == null;
     }
 
@@ -241,7 +246,7 @@ public class MessageHud {
 
             @Override
             public List<Option> options() {
-                return options;
+                return historyKey.get() == null ? List.of() : options;
             }
 
             @Override

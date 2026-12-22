@@ -15,28 +15,24 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.skyblockutils.config.ConfigScreen;
 import com.skyblockutils.config.ModConfig;
+import com.skyblockutils.dev.DevCommands;
 import com.skyblockutils.features.CustomWaypoints;
 import com.skyblockutils.features.DailyReminders;
 import com.skyblockutils.features.NpcFinder;
 import com.skyblockutils.features.dungeons.AutoRejoin;
 import com.skyblockutils.features.glowingPlayers.GlowingPlayers;
 import com.skyblockutils.features.glowingPlayers.GlowingPlayersScreen;
-import com.skyblockutils.features.guild.GuildListParser;
-import com.skyblockutils.features.hud.BestiaryHud;
 import com.skyblockutils.features.hud.RecipeHud;
 import com.skyblockutils.features.hud.layout.HudEditScreen;
 import com.skyblockutils.features.inventory.ButtonEditScreen;
 import com.skyblockutils.features.inventory.ButtonLayout;
 import com.skyblockutils.features.party.PartyInviteNotifications;
-import com.skyblockutils.features.party.PartyListParser;
 import com.skyblockutils.features.slayer.CarryTracker;
 import com.skyblockutils.features.slayer.SlayerTracker;
 import com.skyblockutils.features.browser.InGameBrowser;
 import com.skyblockutils.features.cofl.CoflLookup;
 import com.skyblockutils.features.wiki.WikiLookup;
-import com.skyblockutils.hypixel.HypixelLocation;
 import com.skyblockutils.utils.*;
-import com.skyblockutils.utils.dev.NpcHelper;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.Minecraft;
@@ -86,7 +82,7 @@ public class ModCommands {
                                     context.getSource().sendFeedback(Component.literal("§aInventory buttons reset to the default layout."));
                                 })))))
                 .then(glowingPlayers())
-                .then(dev())
+                .then(DevCommands.build())
                 .then(npcFinder())
                 .then(wiki())
                 .then(cofl())
@@ -331,55 +327,6 @@ public class ModCommands {
         ModFunctions.sendSystemMessage("§rThese players are glowing: \n" + names, false);
     }
 
-    private static LiteralArgumentBuilder<FabricClientCommandSource> dev() {
-        Minecraft client = Minecraft.getInstance();
-        return ClientCommands.literal("dev")
-                .then(ClientCommands.literal("partyscan").executes(run(PartyListParser.INSTANCE::devScan)))
-                .then(ClientCommands.literal("guildscan").executes(run(GuildListParser.INSTANCE::devScan)))
-                .then(ClientCommands.literal("bestiary").executes(run(BestiaryHud::devCopy)))
-                .then(ClientCommands.literal("testnotification").executes(run(() -> OnScreenNotification.builder()
-                        .title("Test")
-                        .subtitle("THIS NOTIFICATION IS A TEST\nYou ran /ssu dev testNotification")
-                        .tickTime(100)
-                        .withSound(true)
-                        .send())))
-                .then(ClientCommands.literal("teehee").executes(run(() -> ModFunctions.sendSystemMessage("§rNya! Mreow Mrpp Meow!", false))))
-                .then(ClientCommands.literal("location").executes(feedback(() -> SideBarUtils.location)))
-                .then(ClientCommands.literal("hypixellocation").executes(feedback(HypixelLocation::describe)))
-                .then(ClientCommands.literal("generallocation").executes(feedback(SkyblockAreas::current)))
-                .then(ClientCommands.literal("npchelper")
-                        .then(ClientCommands.literal("add")
-                                .then(ClientCommands.argument("npcname", StringArgumentType.greedyString())
-                                        .executes(context -> {
-                                            String npcName = StringArgumentType.getString(context, "npcname");
-                                            LocalPlayer player = client.player;
-                                            if (player == null) return 0;
-                                            BlockPos pos = player.blockPosition().above();
-                                            NpcHelper.addNpc(npcName, SideBarUtils.location, pos);
-                                            context.getSource().sendFeedback(Component.literal("§aAdded NPC " + npcName));
-                                            return 1;
-                                        })))
-                        .then(ClientCommands.literal("copy").executes(run(context -> {
-                            if (NpcHelper.copyArrayToClipboard()) {
-                                context.getSource().sendFeedback(Component.literal("§aCopied NPC entries to clipboard"));
-                            } else {
-                                context.getSource().sendFeedback(Component.literal("§cNo NPC entries to copy"));
-                            }
-                        }))))
-                .then(ClientCommands.literal("coordinates")
-                        .then(ClientCommands.literal("add").executes(run(() -> {
-                            MarkCoordinates.addCoordinates();
-                            client.gui.hud.getChat().addClientSystemMessage(Component.literal("Coordinates added"));
-                        })))
-                        .then(ClientCommands.literal("log").executes(run(MarkCoordinates::logCoordinatesList)))
-                        .then(ClientCommands.literal("clear").executes(run(() -> {
-                            MarkCoordinates.clearCoordinates();
-                            client.gui.hud.getChat().addClientSystemMessage(Component.literal("Coordinates cleared"));
-                        }))))
-                .then(ClientCommands.literal("title").executes(run(() ->
-                        ModFunctions.showTitle(client, Component.literal("TEST TITLE").withColor(ModStyle.main()), 20, true))));
-    }
-
     private static LiteralArgumentBuilder<FabricClientCommandSource> wiki() {
         return ClientCommands.literal("wiki")
                 .executes(run(() -> WikiLookup.openFromCommand(null)))
@@ -497,21 +444,21 @@ public class ModCommands {
                         }));
     }
 
-    private static Command<FabricClientCommandSource> run(Runnable action) {
+    public static Command<FabricClientCommandSource> run(Runnable action) {
         return _ -> {
             action.run();
             return 1;
         };
     }
 
-    private static Command<FabricClientCommandSource> run(Consumer<CommandContext<FabricClientCommandSource>> action) {
+    public static Command<FabricClientCommandSource> run(Consumer<CommandContext<FabricClientCommandSource>> action) {
         return context -> {
             action.accept(context);
             return 1;
         };
     }
 
-    private static Command<FabricClientCommandSource> feedback(Supplier<String> text) {
+    public static Command<FabricClientCommandSource> feedback(Supplier<String> text) {
         return context -> {
             context.getSource().sendFeedback(Component.literal("§6" + text.get()));
             return 1;

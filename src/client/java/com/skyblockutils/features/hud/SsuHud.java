@@ -2,6 +2,8 @@ package com.skyblockutils.features.hud;
 
 import com.skyblockutils.ModFunctions;
 import com.skyblockutils.config.ModConfig;
+import com.skyblockutils.dev.DevFeature;
+import com.skyblockutils.dev.DevMode;
 import com.skyblockutils.features.DailyReminders;
 import com.skyblockutils.features.dungeons.AutoRejoin;
 import com.skyblockutils.features.dungeons.DowntimeTracker;
@@ -63,6 +65,7 @@ public class SsuHud {
                 new Option("party", "Party info", () -> ModConfig.INSTANCE.hudPartyInfo),
                 new Option("partyDungeons", "Party info in dungeons", () -> ELEMENT.show("party"), () -> ModConfig.INSTANCE.hudPartyInfoInDungeons),
                 new Option("funfact", "Island fun fact", () -> ModConfig.INSTANCE.hudIslandFunFact),
+                new Option("dev", "Dev features", DevMode::isUnlocked, () -> true),
                 new Option("cat", "Cat", () -> ModConfig.INSTANCE.cat && !CustomSidebar.ELEMENT.isEnabled(), () -> true)
         );
 
@@ -200,6 +203,7 @@ public class SsuHud {
             lines.add(HudLine.of("Party Info", COLOR_TITLE));
             lines.add(HudLine.of("Not currently in a party", textColor()));
         }
+        if (ELEMENT.show("dev")) addDevSection(lines, true);
         return lines;
     }
 
@@ -262,6 +266,11 @@ public class SsuHud {
             }
         }
 
+        if (ELEMENT.show("dev")) {
+            addDevSection(lines, anyGeneralInfo);
+            anyGeneralInfo = true;
+        }
+
         if (location.equals("Dungeon Hub") || ModFunctions.isInDungeons(client)) {
             addDungeonSection(lines, anyGeneralInfo);
             return lines;
@@ -311,6 +320,14 @@ public class SsuHud {
 
         String memberList = PartyInfo.members.toString().replace("[", "").replace("]", "");
         lines.add(HudLine.of(memberList, textColor()));
+    }
+
+    private static void addDevSection(List<HudLine> lines, boolean preceded) {
+        if (preceded) addDivider(lines);
+        lines.add(HudLine.of("Dev Features", COLOR_TITLE));
+        for (DevFeature feature : DevFeature.values()) {
+            lines.add(HudLine.of(feature.label + ": " + (feature.isEnabled() ? "§aEnabled" : "§cDisabled"), textColor()));
+        }
     }
 
     private static void addDungeonSection(List<HudLine> lines, boolean preceded) {
