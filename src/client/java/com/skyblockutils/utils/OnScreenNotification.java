@@ -6,6 +6,7 @@ import com.skyblockutils.compat.controller.ControllerSupport;
 import com.skyblockutils.compat.controller.ControllerSupport.Glyph;
 import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.features.DailyReminders;
+import com.skyblockutils.features.browser.InGameBrowser;
 import com.skyblockutils.features.party.PartyInfo;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -250,8 +251,11 @@ public class OnScreenNotification {
 
     public static final Object CONTROLLER_NOTICE = new Object();
 
+    public record Link(String site, String url) {
+    }
+
     private static boolean hasAction(Notification notif) {
-        return notif.isPartyInvite() || notif.title.contains("Daily Reminder") || notif.title.contains("Boop") || notif.metadata == CONTROLLER_NOTICE;
+        return notif.isPartyInvite() || notif.title.contains("Daily Reminder") || notif.title.contains("Boop") || notif.metadata == CONTROLLER_NOTICE || notif.metadata instanceof Link;
     }
 
     private static String actionLabel(Notification notif) {
@@ -260,6 +264,7 @@ public class OnScreenNotification {
         if (notif.title.contains("Daily Reminder")) return "Ignore for the day";
         if (notif.title.contains("Boop")) return "Party them";
         if (notif.metadata == CONTROLLER_NOTICE) return "Don't show again";
+        if (notif.metadata instanceof Link link) return "Open " + link.site();
         return null;
     }
 
@@ -351,6 +356,9 @@ public class OnScreenNotification {
         } else if (notif.metadata == CONTROLLER_NOTICE) {
             ModConfig.INSTANCE.controllerDetectNotice = false;
             ModConfig.save();
+            notifications.remove(notif);
+        } else if (notif.metadata instanceof Link link) {
+            InGameBrowser.openExternal(link.url());
             notifications.remove(notif);
         } else {
             notifications.remove(notif);
@@ -471,7 +479,9 @@ public class OnScreenNotification {
         } else if (notif.title.contains("Boop")) {
             lines = Stream.concat(Stream.of("Click to party them"), HOVER_TEXT.stream());
         } else {
-            lines = HOVER_TEXT.stream();
+            lines = notif.metadata instanceof Link link
+                    ? Stream.concat(Stream.of("Click to open " + link.site()), HOVER_TEXT.stream())
+                    : HOVER_TEXT.stream();
         }
         return lines.<Component>map(Component::literal).toList();
     }
@@ -760,7 +770,7 @@ public class OnScreenNotification {
             if (!notif.isClicked(mouseX, mouseY)) continue;
             boolean controller = ControllerSupport.active();
             if (button == 0 && controller) {
-                openMenu(notif, controller);
+                openMenu(notif, true);
                 return true;
             }
             if (button == 2) {

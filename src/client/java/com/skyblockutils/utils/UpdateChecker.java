@@ -2,13 +2,8 @@ package com.skyblockutils.utils;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.skyblockutils.ModFunctions;
-import com.skyblockutils.config.ModConfig;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.ClickEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -22,7 +17,8 @@ import static com.skyblockutils.utils.Scheduler.scheduler;
 public class UpdateChecker {
     private static final String CURRENT_VERSION = "5.1.0";
     private static final URI UPDATE_URI = URI.create("https://raw.githubusercontent.com/Strayercat/Strayer-s-Skyblock-Utils/main/update.json");
-    private static final String MOD_URL = "https://modrinth.com/mod/strayers-skyblock-utils/versions";
+    private static final String VERSION_URL = "https://modrinth.com/mod/strayers-skyblock-utils/version/";
+    private static final int NOTIFICATION_TICKS = 100;
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private static boolean userNotified = false;
     private static boolean initialized = false;
@@ -70,7 +66,7 @@ public class UpdateChecker {
 
         if (client.level != null) {
             userNotified = true;
-            sendUpdateMessage(latestVersion);
+            sendUpdateNotification(latestVersion);
             return;
         }
 
@@ -92,21 +88,13 @@ public class UpdateChecker {
         return false;
     }
 
-    private static void sendUpdateMessage(String latestVersion) {
-        Component message = Component.literal("")
-                .append(Component.literal("Update available: ")
-                        .withStyle(s -> s.withColor(ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.TEXT) & 0xFFFFFF)))
-                .append(Component.literal(CURRENT_VERSION + " → " + latestVersion + " ")
-                        .withStyle(s -> s.withColor(ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.MAIN) & 0xFFFFFF)))
-                .append(
-                        Component.literal("[Download]")
-                                .setStyle(Style.EMPTY
-                                        .withClickEvent(new ClickEvent.OpenUrl(URI.create(MOD_URL)))
-                                        .withUnderlined(true)
-                                        .withColor(ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.TITLE_END) & 0xFFFFFF)
-                                )
-                );
-
-        ModFunctions.sendSystemMessage(message, true);
+    private static void sendUpdateNotification(String latestVersion) {
+        OnScreenNotification.builder()
+                .title("Update Available")
+                .subtitle("New version: " + latestVersion + "\nYour version: " + CURRENT_VERSION)
+                .tickTime(NOTIFICATION_TICKS)
+                .withSound(true)
+                .metadata(new OnScreenNotification.Link("Modrinth", VERSION_URL + latestVersion + "+" + SharedConstants.getCurrentVersion().id()))
+                .send();
     }
 }
