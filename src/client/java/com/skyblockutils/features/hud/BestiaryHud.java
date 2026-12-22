@@ -920,9 +920,8 @@ public class BestiaryHud {
         entity.currentKills++;
         dirty = true;
 
-        recent.remove(entity);
         recent.put(entity, System.currentTimeMillis());
-        while (recent.size() > HUD_ENTRIES) recent.remove(recent.keySet().iterator().next());
+        while (recent.size() > HUD_ENTRIES) recent.remove(Collections.min(recent.entrySet(), Map.Entry.comparingByValue()).getKey());
     }
 
     private static List<String> lore(ItemStack stack) {
