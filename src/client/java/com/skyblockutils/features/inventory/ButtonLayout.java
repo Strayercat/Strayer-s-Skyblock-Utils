@@ -323,7 +323,8 @@ public final class ButtonLayout {
                         .ctrl("Clear All Waypoints", "ssu:waypointclear"),
                 new Button("&{end}SSU Config", "sprite:buttons/config", "ssu:config").named("SSU Config")
                         .shift("Button Editor", "ssu:buttons")
-                        .ctrl("Hud Editor", "ssu:hud")));
+                        .ctrl("Hud Editor", "ssu:hud")
+                        .right("Chat Filters", "ssu:chatfilters")));
         return set.normalize();
     }
 

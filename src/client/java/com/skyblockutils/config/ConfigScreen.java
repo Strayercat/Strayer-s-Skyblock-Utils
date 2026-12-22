@@ -1,5 +1,6 @@
 package com.skyblockutils.config;
 
+import com.skyblockutils.dev.DevMode;
 import com.skyblockutils.features.AboutScreen;
 import com.skyblockutils.features.chat.ChatFilterDefinitions;
 import com.skyblockutils.features.glowingPlayers.GlowingPlayersScreen;
@@ -9,7 +10,6 @@ import com.skyblockutils.features.voice.VoiceChat;
 import com.skyblockutils.utils.ModStyle;
 import dev.isxander.yacl3.api.ButtonOption;
 import dev.isxander.yacl3.api.ConfigCategory;
-import dev.isxander.yacl3.api.LabelOption;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.OptionGroup;
@@ -31,6 +31,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.awt.Color;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -39,6 +40,7 @@ import java.util.function.UnaryOperator;
 
 public final class ConfigScreen {
     public static final String CONFIG_TITLE = "Strayer's Skyblock Utils (SSU) Config";
+    private static final String CHAT_FILTERS_TITLE = "SSU Chat Filters";
 
     private static ModConfig config() {
         return ModConfig.INSTANCE;
@@ -64,13 +66,61 @@ public final class ConfigScreen {
                 .category(huds())
                 .category(inventory())
                 .category(chat())
-                .category(chatFilters())
                 .category(skills())
                 .category(events())
                 .category(voice())
                 .save(ModConfig::save)
                 .build()
                 .generateScreen(parent);
+    }
+
+    public static Screen createChatFilters(Screen parent) {
+        Option<Boolean> master = toggle("Chat Filters", "Master toggle for every chat filter in all tabs", true,
+                () -> config().chatFiltersEnabled, v -> config().chatFiltersEnabled = v);
+        YetAnotherConfigLib.Builder builder = YetAnotherConfigLib.createBuilder()
+                .title(Component.literal(CHAT_FILTERS_TITLE))
+                .save(ModConfig::save);
+
+        List<Option<Boolean>> filters = new ArrayList<>();
+        boolean firstTab = true;
+        for (ChatFilterDefinitions.FilterCategory root : ChatFilterDefinitions.getRootCategories()) {
+            ConfigCategory.Builder tab = ConfigCategory.createBuilder()
+                    .name(Component.literal(root.name))
+                    .tooltip(Component.literal(root.tooltip));
+            if (firstTab) {
+                tab.option(master);
+                tab.option(setAllFilters("Reset Chat Filters", "Turns every chat filter in all tabs off", "Reset", filters, false));
+                if (DevMode.isUnlocked()) tab.option(setAllFilters("Enable All", "Turns every chat filter in all tabs on", "Enable", filters, true));
+            }
+            firstTab = false;
+            for (ChatFilterDefinitions.FilterCategory category : root.subCategories) tab.group(filterGroup(category, master, filters));
+            builder.category(tab.build());
+        }
+        return builder.build().generateScreen(parent);
+    }
+
+    private static OptionGroup filterGroup(ChatFilterDefinitions.FilterCategory category, Option<Boolean> master, List<Option<Boolean>> filters) {
+        OptionGroup.Builder group = OptionGroup.createBuilder()
+                .name(Component.literal(category.name))
+                .description(OptionDescription.of(Component.literal(category.tooltip)))
+                .collapsed(true);
+        for (ChatFilterDefinitions.FilterEntry entry : category.entries) {
+            Option<Boolean> filter = toggle(entry.displayName, entry.tooltip, entry.defaultValue,
+                    () -> config().getChatFilter(entry.configKey), v -> config().setChatFilter(entry.configKey, v));
+            dependsOn(master, filter);
+            filters.add(filter);
+            group.option(filter);
+        }
+        return group.build();
+    }
+
+    private static ButtonOption setAllFilters(String name, String description, String text, List<Option<Boolean>> filters, boolean value) {
+        return ButtonOption.createBuilder()
+                .name(Component.literal(name))
+                .description(OptionDescription.of(Component.literal(description)))
+                .text(Component.literal(text))
+                .action((_, _) -> filters.forEach(filter -> filter.requestSet(value)))
+                .build();
     }
 
     private static ConfigCategory general() {
@@ -225,6 +275,7 @@ public final class ConfigScreen {
 
         return ConfigCategory.createBuilder()
                 .name(Component.literal("Chat"))
+                .option(button("Chat Filters", "Choose which chat messages to hide", ConfigScreen::createChatFilters))
                 .option(styleChat)
                 .option(styleInput)
                 .option(toggle("Fancy Emotes", "Transforms <3 into ♥ and such", true, () -> config().fancyEmotes, v -> config().fancyEmotes = v))
@@ -242,35 +293,6 @@ public final class ConfigScreen {
                         .option(toggle("Fun Commands", "Enables !gay, !furry, !sus and such", true, () -> config().chatCommands, v -> config().chatCommands = v))
                         .build())
                 .build();
-    }
-
-    private static ConfigCategory chatFilters() {
-        Option<Boolean> master = toggle("Chat Filters", "Master toggle for every chat filter below", true,
-                () -> config().chatFiltersEnabled, v -> config().chatFiltersEnabled = v);
-        ConfigCategory.Builder category = ConfigCategory.createBuilder()
-                .name(Component.literal("Chat Filters"))
-                .option(master);
-
-        for (ChatFilterDefinitions.FilterCategory root : ChatFilterDefinitions.getRootCategories()) {
-            OptionGroup.Builder group = OptionGroup.createBuilder()
-                    .name(Component.literal(root.name))
-                    .description(OptionDescription.of(Component.literal(root.tooltip)))
-                    .collapsed(true);
-            addFilters(group, root, master, 0);
-            category.group(group.build());
-        }
-        return category.build();
-    }
-
-    private static void addFilters(OptionGroup.Builder group, ChatFilterDefinitions.FilterCategory category, Option<Boolean> master, int depth) {
-        if (depth > 0) group.option(LabelOption.create(Component.literal((depth == 1 ? "§f§l" : "§7§l") + category.name)));
-        for (ChatFilterDefinitions.FilterEntry entry : category.entries) {
-            Option<Boolean> filter = toggle(entry.displayName, entry.tooltip, entry.defaultValue,
-                    () -> config().getChatFilter(entry.configKey), v -> config().setChatFilter(entry.configKey, v));
-            dependsOn(master, filter);
-            group.option(filter);
-        }
-        for (ChatFilterDefinitions.FilterCategory child : category.subCategories) addFilters(group, child, master, depth + 1);
     }
 
     private static ConfigCategory skills() {

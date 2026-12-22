@@ -72,6 +72,7 @@ public class ModCommands {
                 .then(slayer())
                 .then(ClientCommands.literal("hud").executes(run(() -> ScreenOpener.openNextTick(HudEditScreen::new))))
                 .then(ClientCommands.literal("config").executes(run(() -> ScreenOpener.openNextTick(ConfigScreen::create))))
+                .then(ClientCommands.literal("chatfilters").executes(run(() -> ScreenOpener.openNextTick(ConfigScreen::createChatFilters))))
                 .then(ClientCommands.literal("buttons").executes(run(() -> ScreenOpener.openNextTick(ButtonEditScreen::new)))
                         .then(ClientCommands.literal("reset")
                                 .executes(run(context -> context.getSource().sendFeedback(Component.literal(

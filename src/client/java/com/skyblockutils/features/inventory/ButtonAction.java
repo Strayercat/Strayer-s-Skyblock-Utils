@@ -73,6 +73,7 @@ public record ButtonAction(Type type, String value) {
         NPC_FINDER("npcfinder", "NPC Finder", "Lookup", Param.text("npc", "NPC", "npc name")),
         HUD("hud", "HUD Editor", "Screens"),
         CONFIG("config", "SSU Config", "Screens"),
+        CHAT_FILTERS("chatfilters", "Chat Filters", "Screens"),
         BUTTONS("buttons", "Button Editor", "Screens"),
         GLOWING_PLAYERS("glowingplayers", "Glowing Players", "Screens"),
         WAYPOINT_ADD("waypointadd", "Waypoint Here", "Waypoints",
@@ -148,6 +149,7 @@ public record ButtonAction(Type type, String value) {
                 }
                 case HUD -> ScreenOpener.openNextTick(HudEditScreen::new);
                 case CONFIG -> ScreenOpener.openNextTick(ConfigScreen::create);
+                case CHAT_FILTERS -> ScreenOpener.openNextTick(ConfigScreen::createChatFilters);
                 case BUTTONS -> ScreenOpener.openNextTick(ButtonEditScreen::new);
                 case GLOWING_PLAYERS -> ScreenOpener.openNextTick(GlowingPlayersScreen::open);
                 case WAYPOINT_ADD -> ModCommands.addWaypointHere(args.get("name"), args.get("type"));
