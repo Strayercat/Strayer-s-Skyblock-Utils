@@ -106,6 +106,10 @@ public class ChatFilterDefinitions {
         itemsStash.addEntry(new FilterEntry("accessoryPower", "Accessory Power", "Filter 'You selected the [power] power for your Accessory Bag!' messages", "^You selected the .+ power for your Accessory Bag!$"));
         itemsStash.addEntry(new FilterEntry("powerOrbDespawned", "Power Orb Despawned", "Filter 'Your [orb] despawned.' messages", "^Your .+ Power Orb despawned\\.$"));
         itemsStash.addEntry(new FilterEntry("loadoutEquipped", "Loadout Equipped", "Filter 'You equipped [loadout]!' messages", "^You equipped .+!$"));
+        itemsStash.addEntry(new FilterEntry("quiverLow", "Quiver Low", "Filter 'QUIVER! You only have X [arrows] left!' and 'You have run out of [arrows]!' messages", "^QUIVER! You (?:only have [\\d,]+ .+ left|have run out of .+)!$"));
+        itemsStash.addEntry(new FilterEntry("quiverSwitched", "Quiver Switched", "Filter 'Your quiver has switched to shooting [arrow]!' messages", "^Your quiver has switched to shooting .+!$"));
+        itemsStash.addEntry(new FilterEntry("alreadyEquipped", "Already Equipped", "Filter 'You already have something equipped!' messages", "^You already have something equipped! To change your equipment, go to the Stats & Equipment menu found in your SkyBlock Menu!$"));
+        itemsStash.addEntry(new FilterEntry("salvageResult", "Salvage Results", "Filter 'You salvaged X items for:' messages and the essence listed under them", "^(?:You salvaged [\\d,]+ items? for:|[\\d,]+x (?:\\w+ )+Essence!)$"));
         root.addSubCategory(itemsStash);
 
         FilterCategory pets = new FilterCategory("Pets", "Pet related messages");
@@ -273,6 +277,7 @@ public class ChatFilterDefinitions {
         slayers.addEntry(new FilterEntry("visitMaddox", "Visit Maddox", "Filter instructions to visit Maddox", "^Visit Maddox in the Hub's tavern to complete Slayer quests!$"));
         slayers.addEntry(new FilterEntry("slayerBossSpawned", "Boss Spawned", "Filter 'SLAYER BOSS! The [boss] spawned!' messages", "^SLAYER BOSS! The .+ spawned!$"));
         slayers.addEntry(new FilterEntry("slayerKillHealing", "Kill Healing", "Filter 'Your Slayer Kill gave you X HP healing' messages", "^Your Slayer Kill gave you [\\d,.]+ HP healing for \\d+ seconds!$"));
+        slayers.addEntry(new FilterEntry("slayerQuestFailed", "Quest Failed", "Filter quest failed messages, including 'You died! Maddox will be disappointed!'", "^(?:SLAYER QUEST FAILED!|» You died! Maddox will be disappointed!)$"));
         root.addSubCategory(slayers);
 
         FilterCategory arachne = new FilterCategory("Arachne", "Arachne messages");
@@ -289,6 +294,9 @@ public class ChatFilterDefinitions {
         theEnd.addEntry(new FilterEntry("dragonGate", "Dragon's Gate", "Filter every 'The Dragon's Gate...' message", "^☬ The Dragon's Gate (?:is weakening|is starting to budge|is nearly open|has opened)!$"));
         theEnd.addEntry(new FilterEntry("enderNode", "Ender Node", "Filter 'ENDER NODE! You found [item]!' messages, valuable finds included", "^ENDER NODE! You found .+!$"));
         theEnd.addEntry(new FilterEntry("endTremor", "Tremor", "Filter 'You feel a tremor from beneath the earth!' messages", "^You feel a tremor from beneath the earth!$"));
+        theEnd.addEntry(new FilterEntry("yourSacrifice", "Your Sacrifices", "Filter 'SACRIFICE! You turned [item] into X Dragon Essence!' messages and their bonus loot", "^(?:SACRIFICE! You turned .+ into [\\d,]+ Dragon Essence!|BONUS LOOT! You also received .+ from your sacrifice!)$"));
+        theEnd.addEntry(new FilterEntry("otherSacrifices", "Other Players' Sacrifices", "Filter 'SACRIFICE! [player] turned [item] into X Dragon Essence!' messages and their bonus loot", "^(?:SACRIFICE! (?!You turned)(?:\\[[^\\]]+] )?\\w{3,16} turned .+ into [\\d,]+ Dragon Essence!|BONUS LOOT! They also received .+ from their sacrifice!)$"));
+        theEnd.addEntry(new FilterEntry("altarItem", "Altar Item Needed", "Filter 'Use the Altar with a sacrificeable item in hand!' messages", "^Use the Altar with a sacrificeable item in hand!$"));
         root.addSubCategory(theEnd);
 
         FilterCategory bossResults = new FilterCategory("Boss Results", "Damage and rewards shown after a boss fight");
@@ -556,9 +564,10 @@ public class ChatFilterDefinitions {
         FilterCategory root = new FilterCategory("Hunting", "Hunting related messages");
 
         FilterCategory general = new FilterCategory("General", "General hunting messages");
-        general.addEntry(new FilterEntry("huntingCharm", "Charm", "Filter 'CHARM You charmed a [mob] and captured its Shard.' messages", "^CHARM You charmed .* and captured its Shard\\.$"));
+        general.addEntry(new FilterEntry("huntingCharm", "Charm", "Filter 'CHARM! You charmed the [mob] and received X Shards!' messages", "^CHARM!? You charmed .+ and (?:captured its Shard\\.|received \\d+ .*Shards?!)$"));
         general.addEntry(new FilterEntry("huntingSyphon", "Syphon", "Filter 'You used Syphon on [X] Shards!' messages", "^You used Syphon on \\d+ Shards!$"));
         general.addEntry(new FilterEntry("huntingNoShardToSyphon", "No Shard To Syphon", "Filter 'You don't have any Shards to Syphon!' messages", "^You don't have any Shards to Syphon!$"));
+        general.addEntry(new FilterEntry("huntingSyphonMaxed", "Syphon Max Level", "Filter 'You cannot use Syphon on a MAX LEVEL Attribute!' messages", "^You cannot use Syphon on a MAX LEVEL Attribute!$"));
         general.addEntry(new FilterEntry("huntingAttributeLevel", "Attribute Level", "Filter attribute level up messages", "^\\+\\d+ .* Attribute \\(Level \\d+\\) \\- \\d+ more to upgrade!$"));
         root.addSubCategory(general);
 
