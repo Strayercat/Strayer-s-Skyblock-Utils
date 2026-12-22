@@ -15,8 +15,13 @@ public final class TooltipScroll {
     private static float offsetY;
     private static long lastFrame;
     private static long lastTooltip;
+    private static boolean suppressed;
 
     private TooltipScroll() {
+    }
+
+    public static void setSuppressed(boolean value) {
+        suppressed = value;
     }
 
     public static boolean enabled() {
@@ -30,6 +35,7 @@ public final class TooltipScroll {
     public static boolean scroll(double scrollX, double scrollY) {
         if (!enabled() || scrollX == 0 && scrollY == 0) return false;
         if (System.nanoTime() - lastTooltip > ACTIVE_WINDOW_NANOS) return false;
+        if (suppressed) return false;
         double amount = scrollY != 0 ? scrollY : scrollX;
         if (ControllerSupport.shiftDown()) offsetX -= (float) amount * WHEEL_STEP;
         else offsetY -= (float) amount * WHEEL_STEP;

@@ -7,6 +7,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 import org.joml.Matrix3x2fStack;
@@ -27,6 +29,9 @@ public abstract class GuiGraphicsTooltipMixin {
     @Final
     private Matrix3x2fStack pose;
 
+    @Shadow
+    private @Nullable Style hoveredTextStyle;
+
     @Unique
     private int ssu$tooltipX;
 
@@ -37,6 +42,7 @@ public abstract class GuiGraphicsTooltipMixin {
             target = "Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;positionTooltip(IIIIII)Lorg/joml/Vector2ic;"))
     private Vector2ic ssu$positionTooltip(ClientTooltipPositioner positioner, int screenWidth, int screenHeight, int x, int y,
                                           int width, int height, Operation<Vector2ic> original) {
+        TooltipScroll.setSuppressed(hoveredTextStyle != null && !(hoveredTextStyle.getHoverEvent() instanceof HoverEvent.ShowItem));
         float scale = TooltipScroll.scale();
         Vector2ic position = TooltipScroll.apply(original.call(positioner, screenWidth, screenHeight, x, y,
                 Math.round(width * scale), Math.round(height * scale)), width, height);
