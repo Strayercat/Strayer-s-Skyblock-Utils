@@ -79,6 +79,11 @@ public class CustomSidebar {
         }
 
         @Override
+        public boolean drawsOncePerTick() {
+            return true;
+        }
+
+        @Override
         public void render(HudContext ctx) {
             renderSidebar(ctx);
         }

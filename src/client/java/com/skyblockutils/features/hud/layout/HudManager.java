@@ -2,13 +2,13 @@ package com.skyblockutils.features.hud.layout;
 
 import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.utils.RoundedRect;
+import com.skyblockutils.utils.TickCache;
 import com.skyblockutils.features.hud.BestiaryHud;
 import com.skyblockutils.features.hud.CustomSidebar;
 import com.skyblockutils.features.hud.RecipeHud;
 import com.skyblockutils.features.hud.SeparatedChatHud;
 import com.skyblockutils.features.hud.SsuHud;
 import com.skyblockutils.dev.LogHud;
-import com.skyblockutils.dev.PerfHud;
 import com.skyblockutils.features.hud.StashHud;
 import com.skyblockutils.features.slayer.CarryTracker;
 import com.skyblockutils.features.slayer.SlayerTracker;
@@ -16,6 +16,7 @@ import com.skyblockutils.features.voice.VoiceHud;
 import com.skyblockutils.hypixel.HypixelLocation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import org.joml.Matrix3x2f;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -35,6 +36,10 @@ public final class HudManager {
     private static final Map<HudElement, Size> frameSizes = new HashMap<>();
     private static boolean inFrame = false;
 
+    private static final int MAX_RECORDING_TICKS = 20;
+    private static final Map<HudElement, KeptRecording> keptRecordings = new HashMap<>();
+    private static final TickCache<RecordingKey, HudRecording> RECORDINGS = new TickCache<>(HudManager::recording);
+
     private static List<HudElement> elements;
     private static String editLocation = HudLocations.DEFAULT;
 
@@ -42,6 +47,23 @@ public final class HudManager {
     }
 
     private record Size(int width, int height) {
+    }
+
+    private record RecordingKey(HudElement element, Bounds bounds, Matrix3x2f pose, int screenWidth, int screenHeight) {
+    }
+
+    private record ContentKey(RecordingKey drawing, Object content, Attachment attachment) {
+    }
+
+    private static final class KeptRecording {
+        private final ContentKey key;
+        private final HudRecording recording;
+        private int age = 0;
+
+        private KeptRecording(ContentKey key, HudRecording recording) {
+            this.key = key;
+            this.recording = recording;
+        }
     }
 
     public record Bounds(float x, float y, float scale, int width, int height) {
@@ -89,8 +111,7 @@ public final class HudManager {
                     BestiaryHud.ELEMENT,
                     RecipeHud.ELEMENT,
                     SeparatedChatHud.ELEMENT,
-                    LogHud.ELEMENT,
-                    PerfHud.ELEMENT
+                    LogHud.ELEMENT
             );
         }
         return elements;
@@ -316,6 +337,7 @@ public final class HudManager {
     public static void beginFrame() {
         frameSizes.clear();
         inFrame = true;
+        if (mustDrawLive()) keptRecordings.clear();
     }
 
     public static void endFrame() {
@@ -494,7 +516,40 @@ public final class HudManager {
 
     public static void render(HudElement element, GuiGraphicsExtractor graphics) {
         if (isEditing() || !isShowing(element)) return;
-        draw(element, graphics, false);
+        if (!element.drawsOncePerTick() || mustDrawLive()) {
+            draw(element, graphics, false);
+            return;
+        }
+        RecordingKey key = new RecordingKey(element, bounds(element, false), new Matrix3x2f(graphics.pose()), graphics.guiWidth(), graphics.guiHeight());
+        RECORDINGS.get(key).replay(graphics.guiRenderState);
+    }
+
+    private static boolean mustDrawLive() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.gui.screen() != null || mc.gui.overlay() != null;
+    }
+
+    private static HudRecording recording(RecordingKey key) {
+        HudElement element = key.element();
+        Object content = element.contentKey();
+        if (content == null) return record(key);
+
+        Bounds b = key.bounds();
+        ContentKey contentKey = new ContentKey(key, content, attachment(element, b.x(), b.y(), b.right(), b.bottom(), false));
+        KeptRecording kept = keptRecordings.get(element);
+        if (kept == null || ++kept.age >= MAX_RECORDING_TICKS || !kept.key.equals(contentKey)) {
+            kept = new KeptRecording(contentKey, record(key));
+            keptRecordings.put(element, kept);
+        }
+        return kept.recording;
+    }
+
+    private static HudRecording record(RecordingKey key) {
+        HudRecording recording = new HudRecording();
+        GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(Minecraft.getInstance(), recording, 0, 0);
+        graphics.pose().set(key.pose());
+        draw(key.element(), graphics, key.bounds(), false);
+        return recording;
     }
 
     public static void drawBehind(HudElement element, GuiGraphicsExtractor graphics, int dim) {
@@ -513,6 +568,11 @@ public final class HudManager {
 
     public static Bounds draw(HudElement element, GuiGraphicsExtractor graphics, boolean preview) {
         Bounds bounds = bounds(element, preview);
+        draw(element, graphics, bounds, preview);
+        return bounds;
+    }
+
+    private static void draw(HudElement element, GuiGraphicsExtractor graphics, Bounds bounds, boolean preview) {
         graphics.pose().pushMatrix();
         try {
             graphics.pose().translate(bounds.x(), bounds.y());
@@ -521,6 +581,5 @@ public final class HudManager {
         } finally {
             graphics.pose().popMatrix();
         }
-        return bounds;
     }
 }

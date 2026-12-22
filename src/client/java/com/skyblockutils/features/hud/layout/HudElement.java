@@ -59,6 +59,14 @@ public abstract class HudElement {
         return 5;
     }
 
+    public boolean drawsOncePerTick() {
+        return false;
+    }
+
+    public Object contentKey() {
+        return null;
+    }
+
     public abstract void render(HudContext ctx);
 
     public List<Option> options() {

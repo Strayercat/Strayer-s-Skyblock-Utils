@@ -137,7 +137,6 @@ public class ModConfig {
 
     public boolean devLogHud = false;
     public boolean devLogMessages = false;
-    public boolean devPerfMeter = false;
 
     public boolean dailyReminders = true;
     public Date lastReset = new Date(0);

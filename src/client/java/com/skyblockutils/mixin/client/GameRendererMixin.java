@@ -1,6 +1,5 @@
 package com.skyblockutils.mixin.client;
 
-import com.skyblockutils.dev.PerfMeter;
 import com.skyblockutils.features.hud.ScreenshotManager;
 import com.skyblockutils.features.hud.layout.HudManager;
 import com.skyblockutils.utils.OnScreenNotification;
@@ -28,7 +27,6 @@ public class GameRendererMixin {
 
     @Inject(at = @At("HEAD"), method = "extract")
     private void ssu$beginHudFrame(DeltaTracker deltaTracker, boolean advanceGameTime, CallbackInfo ci) {
-        PerfMeter.onFrame();
         HudManager.beginFrame();
     }
 
@@ -45,7 +43,7 @@ public class GameRendererMixin {
         int mouseY = (int) mc.mouseHandler.getScaledYPos(mc.getWindow());
         GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(mc, guiRenderState, mouseX, mouseY);
 
-        PerfMeter.frame("Screenshot HUD", () -> ScreenshotManager.buildScreenshotHud(graphics));
-        PerfMeter.frame("Notifications", () -> OnScreenNotification.render(graphics, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight()));
+        ScreenshotManager.buildScreenshotHud(graphics);
+        OnScreenNotification.render(graphics, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
     }
 }

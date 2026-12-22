@@ -1,6 +1,5 @@
 package com.skyblockutils.utils;
 
-import com.skyblockutils.dev.PerfMeter;
 import com.skyblockutils.features.glowingPlayers.PlayerGlow;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
@@ -12,10 +11,7 @@ public record PlayerMarks(String name, boolean user, boolean special, boolean vi
 
     public static PlayerMarks of(Player player) {
         if (!Minecraft.getInstance().isSameThread()) return read(player);
-        long start = PerfMeter.start();
-        PlayerMarks marks = CACHE.get(player);
-        PerfMeter.stopFrame("Player checks", start);
-        return marks;
+        return CACHE.get(player);
     }
 
     private static PlayerMarks read(Player player) {

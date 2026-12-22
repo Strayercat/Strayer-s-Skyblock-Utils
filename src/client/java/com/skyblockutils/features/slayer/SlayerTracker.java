@@ -434,6 +434,11 @@ public class SlayerTracker {
         }
 
         @Override
+        public boolean drawsOncePerTick() {
+            return true;
+        }
+
+        @Override
         public void render(HudContext ctx) {
             String slayer = shownSlayer(ctx.preview);
             if (slayer == null) return;

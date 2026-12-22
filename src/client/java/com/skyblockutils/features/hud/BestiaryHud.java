@@ -16,6 +16,7 @@ import com.skyblockutils.utils.ModStyle;
 import com.skyblockutils.utils.SSUIndicator;
 import com.skyblockutils.utils.SideBarUtils;
 import com.skyblockutils.utils.TextUtils;
+import com.skyblockutils.utils.TickCache;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -152,12 +153,16 @@ public class BestiaryHud {
 
     private record CachedName(Nametag tag, long at) {}
 
+    private record StandName(Component source, boolean mob, String name) {}
+
     private static final List<PendingDeath> deaths = new ArrayList<>();
     private static final List<Long> dings = new ArrayList<>();
     private static final List<Long> coinPickups = new ArrayList<>();
     private static final Map<Integer, CachedName> names = new HashMap<>();
+    private static final Map<Integer, StandName> standNames = new HashMap<>();
     private static final List<Long> passiveCoins = new ArrayList<>();
     private static long lastPurse = -1;
+    private static List<SideBarUtils.Line> purseLines;
     private static final Map<Integer, Long> strongTags = new HashMap<>();
     private static final Map<Integer, Long> mediumTags = new HashMap<>();
     private static long lastActionAt = 0;
@@ -182,6 +187,35 @@ public class BestiaryHud {
     private static long lastSaveAt = 0;
     private static int attempts = 0;
     private static int ticks = 0;
+
+    private record Row(ItemStack icon, Component text) {}
+
+    private record MobCount(BestiaryEntity entity, int kills, int maxKills) {}
+
+    private record RowsKey(List<MobCount> mobs, int text, int accent) {}
+
+    private record Rows(RowsKey key, List<Row> list) {}
+
+    private static final Map<Boolean, Rows> keptRows = new HashMap<>();
+    private static final TickCache<Boolean, Rows> ROWS = new TickCache<>(BestiaryHud::buildRows);
+
+    private static Rows buildRows(boolean preview) {
+        List<BestiaryEntity> mobs = shown(preview);
+        RowsKey key = new RowsKey(
+                mobs.stream().map(entity -> new MobCount(entity, entity.currentKills, entity.maxKills)).toList(),
+                ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.TEXT),
+                ModStyle.getColor(ModConfig.INSTANCE.colorStyle, ModStyle.ColorType.MAIN)
+        );
+        Rows kept = keptRows.get(preview);
+        if (kept != null && kept.key().equals(key)) return kept;
+        Rows rows = new Rows(key, mobs.stream().map(entity -> new Row(entity.icon(), line(entity))).toList());
+        keptRows.put(preview, rows);
+        return rows;
+    }
+
+    private static List<Row> rows(boolean preview) {
+        return ROWS.get(preview).list();
+    }
 
     public static final HudElement ELEMENT = new HudElement("bestiary_hud", "Bestiary HUD") {
 
@@ -208,15 +242,15 @@ public class BestiaryHud {
         public int autoWidth(boolean preview) {
             Minecraft mc = Minecraft.getInstance();
             int width = Math.max(MIN_WIDTH, mc.font.width(title()) + PADDING * 2);
-            for (BestiaryEntity entity : shown(preview)) {
-                width = Math.max(width, PADDING * 2 + ICON_SIZE + ICON_GAP + mc.font.width(line(entity)));
+            for (Row row : rows(preview)) {
+                width = Math.max(width, PADDING * 2 + ICON_SIZE + ICON_GAP + mc.font.width(row.text()));
             }
             return width;
         }
 
         @Override
         public int height(int width, boolean preview) {
-            int rows = shown(preview).size();
+            int rows = rows(preview).size();
             return PADDING * 2 + Minecraft.getInstance().font.lineHeight + TITLE_GAP + rows * ICON_SIZE + Math.max(0, rows - 1) * ROW_GAP;
         }
 
@@ -227,8 +261,18 @@ public class BestiaryHud {
 
         @Override
         public boolean isActive() {
-            if (!StrayersSkyblockUtilsClient.isInSkyblock || shown(false).isEmpty()) return true;
+            if (!StrayersSkyblockUtilsClient.isInSkyblock || rows(false).isEmpty()) return true;
             return !show("dungeons") && ModFunctions.isInDungeons(Minecraft.getInstance());
+        }
+
+        @Override
+        public boolean drawsOncePerTick() {
+            return true;
+        }
+
+        @Override
+        public Object contentKey() {
+            return ROWS.get(false).key();
         }
 
         @Override
@@ -242,9 +286,9 @@ public class BestiaryHud {
             y += ctx.font.lineHeight + TITLE_GAP;
 
             int textOffset = (ICON_SIZE - ctx.font.lineHeight) / 2 + 1;
-            for (BestiaryEntity entity : shown(ctx.preview)) {
-                ctx.graphics.fakeItem(entity.icon(), PADDING, y);
-                ctx.text(line(entity), PADDING + ICON_SIZE + ICON_GAP, y + textOffset, 0xFFFFFFFF, true);
+            for (Row row : rows(ctx.preview)) {
+                ctx.graphics.fakeItem(row.icon(), PADDING, y);
+                ctx.text(row.text(), PADDING + ICON_SIZE + ICON_GAP, y + textOffset, 0xFFFFFFFF, true);
                 y += ICON_SIZE + ROW_GAP;
             }
         }
@@ -279,6 +323,13 @@ public class BestiaryHud {
         recent.values().removeIf(at -> now - at > HUD_TIMEOUT_MS);
         strongTags.values().removeIf(at -> now - at > TAG_MS);
         mediumTags.values().removeIf(at -> now - at > TAG_MS);
+        if (!loaded) {
+            ownProjectiles.clear();
+            scannedStands.clear();
+            lastPurse = -1;
+            purseLines = null;
+            return;
+        }
         trackHurt(client, now);
         trackPurse(now);
         if (ticks % NAME_SCAN_INTERVAL == 0) cacheNames(client, now);
@@ -487,8 +538,10 @@ public class BestiaryHud {
         coinPickups.clear();
         lastCredited.clear();
         names.clear();
+        standNames.clear();
         passiveCoins.clear();
         lastPurse = -1;
+        purseLines = null;
         strongTags.clear();
         mediumTags.clear();
         ownProjectiles.clear();
@@ -579,8 +632,24 @@ public class BestiaryHud {
         names.values().removeIf(cached -> now - cached.at() > NAME_CACHE_MS);
         if (client.level == null || client.player == null) return;
         AABB around = client.player.getBoundingBox().inflate(NAME_SCAN_RANGE);
-        for (LivingEntity entity : client.level.getEntitiesOfClass(LivingEntity.class, around, e -> !(e instanceof ArmorStand) && e != client.player && e.isAlive())) {
-            Nametag tag = nametag(entity);
+        List<LivingEntity> mobs = client.level.getEntitiesOfClass(LivingEntity.class, around, e -> !(e instanceof ArmorStand) && e != client.player && e.isAlive());
+        if (mobs.isEmpty()) {
+            standNames.clear();
+            return;
+        }
+        AABB area = nametagArea(mobs.getFirst());
+        for (LivingEntity mob : mobs) area = area.minmax(nametagArea(mob));
+
+        Set<Integer> present = new HashSet<>();
+        List<ArmorStand> stands = new ArrayList<>();
+        for (ArmorStand stand : client.level.getEntitiesOfClass(ArmorStand.class, area, ArmorStand::hasCustomName)) {
+            present.add(stand.getId());
+            if (standName(stand).mob()) stands.add(stand);
+        }
+        standNames.keySet().retainAll(present);
+
+        for (LivingEntity entity : mobs) {
+            Nametag tag = nametag(entity, stands);
             if (tag != null) names.put(entity.getId(), new CachedName(tag, now));
         }
     }
@@ -607,8 +676,11 @@ public class BestiaryHud {
     }
 
     private static void trackPurse(long now) {
+        List<SideBarUtils.Line> lines = SideBarUtils.lines();
+        if (lines == purseLines) return;
+        purseLines = lines;
         long purse = -1;
-        for (SideBarUtils.Line line : SideBarUtils.lines()) {
+        for (SideBarUtils.Line line : lines) {
             Matcher m = PURSE.matcher(line.clean().replaceAll("[^\\x20-\\x7E]", ""));
             if (!m.find()) continue;
             purse = Long.parseLong(m.group(1).replace(",", ""));
@@ -795,25 +867,45 @@ public class BestiaryHud {
         return false;
     }
 
+    private static AABB nametagArea(Entity entity) {
+        return entity.getBoundingBox().inflate(NAMETAG_RADIUS, 0, NAMETAG_RADIUS).expandTowards(0, NAMETAG_HEIGHT, 0);
+    }
+
     private static Nametag nametag(Entity entity) {
-        AABB box = entity.getBoundingBox().inflate(NAMETAG_RADIUS, 0, NAMETAG_RADIUS).expandTowards(0, NAMETAG_HEIGHT, 0);
+        return nametag(entity, entity.level().getEntitiesOfClass(ArmorStand.class, nametagArea(entity)));
+    }
+
+    private static Nametag nametag(Entity entity, List<ArmorStand> stands) {
+        AABB area = nametagArea(entity);
         ArmorStand closest = null;
-        String raw = null;
-        for (ArmorStand stand : entity.level().getEntitiesOfClass(ArmorStand.class, box)) {
-            Component customName = stand.getCustomName();
-            if (customName == null) continue;
-            String text = customName.getString();
-            if (!text.contains("❤")) continue;
-            if (closest == null || stand.distanceToSqr(entity) < closest.distanceToSqr(entity)) {
-                closest = stand;
-                raw = text;
-            }
+        double best = Double.MAX_VALUE;
+        for (ArmorStand stand : stands) {
+            if (!stand.getBoundingBox().intersects(area) || !standName(stand).mob()) continue;
+            double distance = stand.distanceToSqr(entity);
+            if (closest != null && distance >= best) continue;
+            closest = stand;
+            best = distance;
         }
-        if (raw == null) return null;
+        if (closest == null) return null;
+        String name = standName(closest).name();
+        return name.isEmpty() ? null : new Nametag(name, closest.getId());
+    }
+
+    private static StandName standName(ArmorStand stand) {
+        Component source = stand.getCustomName();
+        StandName known = standNames.get(stand.getId());
+        if (known != null && known.source() == source) return known;
+        String raw = source == null ? "" : source.getString();
+        boolean mob = raw.contains("❤");
+        StandName read = new StandName(source, mob, mob ? mobName(raw) : "");
+        standNames.put(stand.getId(), read);
+        return read;
+    }
+
+    private static String mobName(String raw) {
         String name = NAMETAG_LEVEL.matcher(TextUtils.clean(raw)).replaceFirst("");
         name = NAMETAG_HEALTH.matcher(name).replaceFirst("");
-        name = NAMETAG_SYMBOLS.matcher(name).replaceAll("").replaceAll("\\s+", " ").trim();
-        return name.isEmpty() ? null : new Nametag(name, closest.getId());
+        return NAMETAG_SYMBOLS.matcher(name).replaceAll("").replaceAll("\\s+", " ").trim();
     }
 
     public static void handleMobKill(String mobName) {

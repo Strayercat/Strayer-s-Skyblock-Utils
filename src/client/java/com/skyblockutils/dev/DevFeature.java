@@ -8,8 +8,7 @@ import java.util.function.Consumer;
 
 public enum DevFeature {
     LOG_HUD("Log HUD", () -> ModConfig.INSTANCE.devLogHud, value -> ModConfig.INSTANCE.devLogHud = value),
-    LOG_MESSAGES("Message logging", () -> ModConfig.INSTANCE.devLogMessages, value -> ModConfig.INSTANCE.devLogMessages = value),
-    PERF_METER("Performance meter", () -> ModConfig.INSTANCE.devPerfMeter, value -> ModConfig.INSTANCE.devPerfMeter = value);
+    LOG_MESSAGES("Message logging", () -> ModConfig.INSTANCE.devLogMessages, value -> ModConfig.INSTANCE.devLogMessages = value);
 
     public final String label;
     private final BooleanSupplier getter;

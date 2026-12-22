@@ -74,6 +74,7 @@ public class SideBarUtils {
     }
 
     private static void setLines(List<Line> read) {
+        if (read.equals(lines)) return;
         lines = read;
         contentLines = read.stream().filter(SideBarUtils::isContent).map(Line::text).toList();
     }
