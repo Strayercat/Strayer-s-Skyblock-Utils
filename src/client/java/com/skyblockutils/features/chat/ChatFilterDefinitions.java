@@ -93,6 +93,7 @@ public class ChatFilterDefinitions {
         travel.addEntry(new FilterEntry("islandNotVisited", "Island Not Visited", "Filter 'You need to have visited this island at least once' messages", "^You need to have visited this island at least once before fast traveling to it!$"));
         travel.addEntry(new FilterEntry("unknownDestination", "Unknown Destination", "Filter 'Unknown destination!' messages", "^Unknown destination! Check the Fast Travel menu to view options!$"));
         travel.addEntry(new FilterEntry("warpFailed", "Warp Failed", "Filter 'Couldn't warp you! Try again later.' messages", "^Couldn't warp you! Try again later\\. \\(\\w+\\)$"));
+        travel.addEntry(new FilterEntry("warpedTo", "Warped To", "Filter 'Warped to [place]!' messages", "^Warped to .+!$"));
         root.addSubCategory(travel);
 
         FilterCategory itemsStash = new FilterCategory("Items & Stash", "Item, stash and accessory messages");
@@ -104,6 +105,8 @@ public class ChatFilterDefinitions {
         itemsStash.addEntry(new FilterEntry("quiverFilled", "Quiver Filled", "Filter 'You filled your quiver with X extra arrows!' messages", "^You filled your quiver with [\\d,]+ extra arrows!$"));
         itemsStash.addEntry(new FilterEntry("powerOrbRemoved", "Power Orb Removed", "Filter 'Your previous [orb] was removed!' messages", "^Your previous .+ Power Orb was removed!$"));
         itemsStash.addEntry(new FilterEntry("accessoryPower", "Accessory Power", "Filter 'You selected the [power] power for your Accessory Bag!' messages", "^You selected the .+ power for your Accessory Bag!$"));
+        itemsStash.addEntry(new FilterEntry("powerOrbDespawned", "Power Orb Despawned", "Filter 'Your [orb] despawned.' messages", "^Your .+ Power Orb despawned\\.$"));
+        itemsStash.addEntry(new FilterEntry("loadoutEquipped", "Loadout Equipped", "Filter 'You equipped [loadout]!' messages", "^You equipped .+!$"));
         root.addSubCategory(itemsStash);
 
         FilterCategory pets = new FilterCategory("Pets", "Pet related messages");
@@ -129,6 +132,8 @@ public class ChatFilterDefinitions {
         deathsLoot.addEntry(new FilterEntry("coinsLostOnDeath", "Coins Lost on Death", "Filter 'You died and lost X coins!' messages", "^You died and lost [\\d.,]+ coins!$"));
         deathsLoot.addEntry(new FilterEntry("lootShare", "Loot Share", "Filter 'LOOT SHARE You received loot for assisting' messages", "^LOOT SHARE You received loot for assisting .+!$"));
         deathsLoot.addEntry(new FilterEntry("rareDrop", "Rare Drop", "Filter every 'RARE DROP!' message, valuable drops included", "^RARE DROP! .+$"));
+        deathsLoot.addEntry(new FilterEntry("veryRareDrop", "Very Rare Drop", "Filter every 'VERY RARE DROP!' message, valuable drops included", "^VERY RARE DROP! .+$"));
+        deathsLoot.addEntry(new FilterEntry("crazyRareDrop", "Crazy Rare Drop", "Filter every 'CRAZY RARE DROP!' message, valuable drops included", "^CRAZY RARE DROP! .+$"));
         root.addSubCategory(deathsLoot);
 
         FilterCategory experiments = new FilterCategory("Experiments", "Experimentation Table messages");
@@ -148,6 +153,10 @@ public class ChatFilterDefinitions {
         FilterCategory watchdog = new FilterCategory("Watchdog", "Watchdog announcements");
         watchdog.addEntry(new FilterEntry("watchdogAnnouncement", "Watchdog Announcement", "Filter every line of the Watchdog announcement", "^(?:\\[WATCHDOG ANNOUNCEMENT]|Watchdog has banned [\\d,]+ players in the last 7 days\\.|Staff have banned an additional [\\d,]+ in the last 7 days\\.|Blacklisted modifications are a bannable offense!)$"));
         root.addSubCategory(watchdog);
+
+        FilterCategory abiphone = new FilterCategory("Abiphone", "Abiphone messages");
+        abiphone.addEntry(new FilterEntry("abiphoneCall", "Incoming Call", "Filter '✆ RING... [PICK UP]' messages and the caller's name. You won't be able to pick up from chat", "^✆ (?:(?:RING\\.{3}\\s*)+\\[PICK UP]|.+ ✆)$"));
+        root.addSubCategory(abiphone);
 
         FilterCategory miscellaneous = new FilterCategory("Miscellaneous", "Other general messages");
         miscellaneous.addEntry(new FilterEntry("emptyMessages", "Empty Messages", "Filter empty messages", "^\\s*$"));
@@ -198,6 +207,7 @@ public class ChatFilterDefinitions {
         FilterCategory npcShop = new FilterCategory("NPC Shop", "NPC sell related messages");
         npcShop.addEntry(new FilterEntry("itemSold", "Item Sold", "Filter 'You sold [item] [x]x for [amount] Coins!' messages", "^You sold .+ x.+ for .+ Coins?!$"));
         npcShop.addEntry(new FilterEntry("itemCantBeSold", "Can't Be Sold", "Filter 'That item cannot be sold!' messages", "^That item cannot be sold!$"));
+        npcShop.addEntry(new FilterEntry("itemBoughtBack", "Item Bought Back", "Filter 'You bought back [item] for X Coins!' messages", "^You bought back .+ x[\\d,]+ for [\\d,.]+ Coins?!$"));
         root.addSubCategory(npcShop);
 
         return root;
@@ -255,19 +265,37 @@ public class ChatFilterDefinitions {
         slayers.addEntry(new FilterEntry("slayerQuestStarted", "Quest Started", "Filter quest started messages", "^SLAYER QUEST STARTED!$"));
         slayers.addEntry(new FilterEntry("slayerQuestComplete", "Quest Complete", "Filter quest complete messages", "^SLAYER QUEST COMPLETE!$"));
         slayers.addEntry(new FilterEntry("slayerQuestCancelled", "Quest Cancelled", "Filter quest cancelled messages", "^Your Slayer Quest has been cancelled!$"));
-        slayers.addEntry(new FilterEntry("slayerLevelUpdate", "Level Update", "Filter Slayer 'Next LVL in' messages", "^.+ Slayer LVL \\d+ - Next LVL in [\\d.,]+ XP!$"));
+        slayers.addEntry(new FilterEntry("slayerLevelUpdate", "Level Update", "Filter Slayer 'Next LVL in' and 'LVL MAXED OUT!' messages", "^.+ Slayer LVL \\d+ - (?:Next LVL in [\\d.,]+ XP|LVL MAXED OUT)!$"));
         slayers.addEntry(new FilterEntry("slayCombatXP", "Slay Combat XP", "Filter combat XP requirements for slayers", "^» Slay [\\d.,]+ Combat XP worth of .*\\.$"));
-        slayers.addEntry(new FilterEntry("slayerMiniBossSpawned", "Mini-Boss Spawned", "Filter mini-boss spawn messages", "^SLAYER MINI-BOSS .+ has spawned!$"));
+        slayers.addEntry(new FilterEntry("slayerMiniBossSpawned", "Mini-Boss Spawned", "Filter mini-boss spawn messages", "^(?:SLAYER MINI-BOSS .+ has spawned|MINIBOSS! An? .+ spawned)!$"));
         slayers.addEntry(new FilterEntry("autoSlayerCoinsTaken", "Auto-Slayer Coins", "Filter coins taken for auto-slayer", "^Took [\\w,.]+ coins from your bank for auto-slayer\\.{3}$"));
         slayers.addEntry(new FilterEntry("rngMeterUpdate", "RNG Meter Update", "Filter RNG meter XP messages", "^RNG Meter - [\\d.,]+ Stored XP$"));
         slayers.addEntry(new FilterEntry("cannotDamageEnemy", "Cannot Damage Enemy", "Filter messages when enemy can't be damaged", "^You need to kill .* to damage this!$"));
         slayers.addEntry(new FilterEntry("visitMaddox", "Visit Maddox", "Filter instructions to visit Maddox", "^Visit Maddox in the Hub's tavern to complete Slayer quests!$"));
+        slayers.addEntry(new FilterEntry("slayerBossSpawned", "Boss Spawned", "Filter 'SLAYER BOSS! The [boss] spawned!' messages", "^SLAYER BOSS! The .+ spawned!$"));
+        slayers.addEntry(new FilterEntry("slayerKillHealing", "Kill Healing", "Filter 'Your Slayer Kill gave you X HP healing' messages", "^Your Slayer Kill gave you [\\d,.]+ HP healing for \\d+ seconds!$"));
         root.addSubCategory(slayers);
 
         FilterCategory arachne = new FilterCategory("Arachne", "Arachne messages");
         arachne.addEntry(new FilterEntry("arachneDialogue", "Arachne", "Filter '[BOSS] Arachne:' dialogue", "^\\[BOSS] Arachne: .*$"));
         arachne.addEntry(new FilterEntry("arachneVenomShot", "Venom Shot", "Filter 'Arachne's Brood used Venom Shot on you' messages", "^Arachne's Brood used Venom Shot on you hitting you for [\\d,.]+ damage and infecting you with venom\\.$"));
+        arachne.addEntry(new FilterEntry("arachneSummon", "Arachne Summoned", "Filter '[player] placed an Arachne's Calling/Crystal!' messages", "^☄ \\w{3,16} placed an Arachne(?:'s Calling| Crystal)!(?: Something is awakening!)?(?: \\(\\d/4\\))?$"));
         root.addSubCategory(arachne);
+
+        FilterCategory theEnd = new FilterCategory("The End", "Dragon and End Island messages");
+        theEnd.addEntry(new FilterEntry("summoningEyePlaced", "Summoning Eye Placed", "Filter '[player] placed a Summoning Eye!' messages", "^☬ \\w{3,16} placed a Summoning Eye! (?:Brace yourselves! )?\\(\\d/8\\)$"));
+        theEnd.addEntry(new FilterEntry("dragonSpawned", "Dragon Spawned", "Filter 'The [type] Dragon has spawned!' messages", "^☬ The \\w+ Dragon has spawned!$"));
+        theEnd.addEntry(new FilterEntry("enderCrystalDestroyed", "Ender Crystal Destroyed", "Filter '[player] destroyed an Ender Crystal!' messages", "^☬ \\w{3,16} destroyed an Ender Crystal!$"));
+        theEnd.addEntry(new FilterEntry("dragonEggSpawned", "Dragon Egg Spawned", "Filter 'The Dragon Egg has spawned!' messages", "^☬ The Dragon Egg has spawned!$"));
+        theEnd.addEntry(new FilterEntry("dragonGate", "Dragon's Gate", "Filter every 'The Dragon's Gate...' message", "^☬ The Dragon's Gate (?:is weakening|is starting to budge|is nearly open|has opened)!$"));
+        theEnd.addEntry(new FilterEntry("enderNode", "Ender Node", "Filter 'ENDER NODE! You found [item]!' messages, valuable finds included", "^ENDER NODE! You found .+!$"));
+        theEnd.addEntry(new FilterEntry("endTremor", "Tremor", "Filter 'You feel a tremor from beneath the earth!' messages", "^You feel a tremor from beneath the earth!$"));
+        root.addSubCategory(theEnd);
+
+        FilterCategory bossResults = new FilterCategory("Boss Results", "Damage and rewards shown after a boss fight");
+        // Matching the '[boss] DOWN!' line hides everything up to the closing separator. The other lines are listed so the message logger knows them
+        bossResults.addEntry(new FilterEntry("bossResults", "Boss Down", "Filter the whole '[boss] DOWN!' message: final blow, damage ranking and rewards (dragons, End Stone Protector, Arachne)", "^(?:(?:\\w+ DRAGON|END STONE PROTECTOR|ARACHNE) DOWN!|(?:\\[[^]]+] )?\\w{3,16} dealt the final blow\\.|\\d(?:st|nd|rd) Damager - .+ - [\\d,.]+|Your Damage: [\\d,.]+ .*\\(Position #\\d+\\)|Zealots Contributed: [\\d,]+/[\\d,]+|Runecrafting: \\+[\\d,.]+ XP|\\+[\\d,]+ Dragon Essence)$"));
+        root.addSubCategory(bossResults);
 
         return root;
     }
@@ -550,6 +578,7 @@ public class ChatFilterDefinitions {
         FilterCategory general = new FilterCategory("General", "General mining messages");
         general.addEntry(new FilterEntry("breakingPowerWarning", "Breaking Power Warning", "Filter 'You need a tool with a Breaking Power of [x] to mine [block]!' messages", "^You need a tool with a Breaking Power of \\d+ to mine .*! Speak to Fragilis by the entrance to the Crystal Hollows to learn more!$"));
         general.addEntry(new FilterEntry("drillFuel", "Drill Fuel", "Filter 'Your [drill] has X% fuel remaining!' messages", "^Your .+ has \\d+% fuel remaining!$"));
+        general.addEntry(new FilterEntry("magicalForce", "Protected Area", "Filter 'A magical force surrounding this area prevents you from breaking blocks!' messages", "^A magical force surrounding this area prevents you from breaking blocks!$"));
         root.addSubCategory(general);
 
         FilterCategory pickaxeAbilities = new FilterCategory("Pickaxe Abilities", "Pickaxe ability messages");
@@ -557,11 +586,13 @@ public class ChatFilterDefinitions {
         pickaxeAbilities.addEntry(new FilterEntry("pickaxeAbilityExpired", "Ability Expired", "Filter 'Your [ability] has expired!' messages", "^Your (?:Mining Speed Boost|Pickob[ou]lus|Tunnel Vision|Maniac Miner|Gemstone Infusion|Sheer Force) has expired!$"));
         pickaxeAbilities.addEntry(new FilterEntry("pickaxeAbilityAvailable", "Ability Available", "Filter '[ability] is now available!' messages", "^(?:Mining Speed Boost|Pickob[ou]lus|Tunnel Vision|Maniac Miner|Gemstone Infusion|Sheer Force) is now available!$"));
         pickaxeAbilities.addEntry(new FilterEntry("pickaxeAbilityCooldown", "Ability Cooldown", "Filter 'Your Pickaxe ability is on cooldown for Xs.' messages", "^Your Pickaxe ability is on cooldown for \\d+s\\.$"));
+        pickaxeAbilities.addEntry(new FilterEntry("pickobulusBlocks", "Pickobulus Blocks", "Filter 'Your Pickobulus destroyed X blocks!' messages", "^Your Pickob[ou]lus destroyed [\\d,]+ blocks?!$"));
         root.addSubCategory(pickaxeAbilities);
 
         FilterCategory dwarvenMines = new FilterCategory("Dwarven Mines", "Dwarven Mines related messages");
         dwarvenMines.addEntry(new FilterEntry("goblinSpawn", "Goblin Spawn", "Filter 'A Golden/Diamond Goblin has spawned!' messages", "^(?:A (?:Golden|Diamond) Goblin has spawned!|(?:Golden|Diamond) Goblins will de-spawn after \\d+ seconds\\.)$"));
         dwarvenMines.addEntry(new FilterEntry("goblinCoins", "Goblin Coins", "Filter 'The Goblin was carrying a bag of coins! +x Coins!' messages", "^The Goblin was carrying a bag of coins! \\+.* Coins!$"));
+        dwarvenMines.addEntry(new FilterEntry("commissionComplete", "Commission Complete", "Filter '[commission] Commission Complete!' messages", "^.+ Commission Complete! Visit the King to claim your rewards!$"));
         root.addSubCategory(dwarvenMines);
 
         FilterCategory crystalHollows = new FilterCategory("Crystal Hollows", "Crystal Hollows related messages");
@@ -609,6 +640,10 @@ public class ChatFilterDefinitions {
         FilterCategory fishingFestival = new FilterCategory("Fishing Festival", "Fishing Festival messages");
         fishingFestival.addEntry(new FilterEntry("fishingFestival", "Fishing Festival", "Filter 'FISHING FESTIVAL The festival is now underway!' messages", "^FISHING FESTIVAL The festival is now underway! .+$"));
         root.addSubCategory(fishingFestival);
+
+        FilterCategory fireSale = new FilterCategory("Fire Sale", "Fire Sale messages");
+        fireSale.addEntry(new FilterEntry("fireSale", "Fire Sale", "Filter the 'FIRE SALE' announcement", "(?s)^A FIRE SALE A\\n.+$"));
+        root.addSubCategory(fireSale);
 
         return root;
     }
