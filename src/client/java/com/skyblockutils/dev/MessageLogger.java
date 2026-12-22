@@ -59,7 +59,6 @@ public final class MessageLogger {
         return keys;
     }
 
-    // Messages that only differ by their numbers count as the same message
     private static String key(String line) {
         return NUMBER.matcher(line).replaceAll("#");
     }

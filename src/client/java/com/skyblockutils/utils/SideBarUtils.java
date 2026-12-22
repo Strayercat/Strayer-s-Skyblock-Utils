@@ -24,7 +24,6 @@ public class SideBarUtils {
     private static final Pattern DATE_LINE = Pattern.compile("\\d{2}/\\d{2}/\\d{2} .*");
     private static final Pattern WEBSITE_LINE = Pattern.compile("www.hypixel.net");
 
-    // text keeps its color codes, clean doesn't
     public record Line(String text, String clean) {
     }
 
@@ -101,12 +100,10 @@ public class SideBarUtils {
                 .toList();
     }
 
-    // Read once per tick, everything that needs the sidebar shares this list
     public static List<Line> lines() {
         return client.level == null || client.level != linesLevel ? List.of() : lines;
     }
 
-    // Without the empty lines, the date line and the website line
     public static List<String> contentLines() {
         return client.level == null || client.level != linesLevel ? List.of() : contentLines;
     }

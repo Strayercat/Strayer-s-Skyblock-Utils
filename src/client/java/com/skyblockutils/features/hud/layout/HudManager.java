@@ -313,7 +313,6 @@ public final class HudManager {
         return isShowing(element);
     }
 
-    // Sizes are only kept while a frame is being drawn, so clicks and newly opened screens never see an old one
     public static void beginFrame() {
         frameSizes.clear();
         inFrame = true;

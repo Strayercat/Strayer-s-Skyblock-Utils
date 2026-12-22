@@ -58,10 +58,8 @@ public class MessageHud {
 
     private record HistoryKey(int version, int wrap, String search) {}
 
-    // By identity, comparing whole messages would be slow
     private Map<ChatLayout.ParsedMessage, List<RenderLine>> wrappedMessages = new IdentityHashMap<>();
     private int wrappedFor = -1;
-    // Newest line first
     private List<RenderLine> loadedLines = new ArrayList<>();
     private int loadedEntries = 0;
     private HistoryKey loadedKey = null;
@@ -114,8 +112,6 @@ public class MessageHud {
         return lines;
     }
 
-    // Goes back through the history from the newest message, and stops once there are enough lines.
-    // Older messages are only wrapped when they're scrolled to
     private void loadHistory(int wrap, int lineCount) {
         List<MessageFeed.HistoryEntry> history = feed.history();
         HistoryKey key = new HistoryKey(feed.historyVersion(), wrap, searchLower);
@@ -131,14 +127,12 @@ public class MessageHud {
         }
     }
 
-    // Exact once everything is loaded, before that the rest is assumed to look like what's loaded
     private int totalLines() {
         int entries = feed.history().size();
         if (loadedEntries >= entries) return loadedLines.size();
         return Math.max(loadedLines.size() + 1, (int) ((long) loadedLines.size() * entries / Math.max(1, loadedEntries)));
     }
 
-    // While the history is closed, only the messages on screen stay wrapped, to save memory
     private void forgetHistoryLines() {
         if (loadedKey != null) {
             loadedLines = new ArrayList<>();

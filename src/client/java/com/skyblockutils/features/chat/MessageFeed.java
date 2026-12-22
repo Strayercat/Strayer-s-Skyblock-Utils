@@ -144,7 +144,6 @@ public class MessageFeed {
         return messages;
     }
 
-    // Changes every time the history does
     public int historyVersion() {
         return historyVersion;
     }

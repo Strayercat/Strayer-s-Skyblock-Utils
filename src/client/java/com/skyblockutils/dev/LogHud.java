@@ -47,7 +47,6 @@ public final class LogHud {
     }
 
     public static void addLog(Component message) {
-        // Not checking the gem here, so logs from before it arrives are kept too
         if (!ModConfig.INSTANCE.devLogHud) return;
         Component line = Component.empty()
                 .append(Component.literal(LocalTime.now().format(TIME) + " ").withColor(0xFF555555))

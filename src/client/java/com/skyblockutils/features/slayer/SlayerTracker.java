@@ -337,7 +337,7 @@ public class SlayerTracker {
     private static void addXpLines(List<Component> lines, String slayer, boolean preview) {
         if (preview && currentSlayer == null && lastSlayer == null) {
             if (ELEMENT.show("xp")) lines.add(line("XP: ", "540,622/1,000,000"));
-            if (ELEMENT.show("levelup")) lines.add(line("Level up in ", "919", " bosses"));
+            if (ELEMENT.show("levelup")) lines.add(levelUpLine("919", " bosses"));
             return;
         }
 
@@ -360,12 +360,12 @@ public class SlayerTracker {
             if (index >= 0 && index < type.xpPerTier.length) perBoss = type.xpPerTier[index];
         }
         if (ELEMENT.show("levelup") && perBoss != null && perBoss > 0 && xp.xpRemaining > 0) {
-            lines.add(line("Level up in ", number((xp.xpRemaining + perBoss - 1) / perBoss), xp.xpRemaining <= perBoss ? " boss" : " bosses"));
+            lines.add(levelUpLine(number((xp.xpRemaining + perBoss - 1) / perBoss), xp.xpRemaining <= perBoss ? " boss" : " bosses"));
         }
     }
 
-    private static Component line(String label, String value, String suffix) {
-        return line(label, value).copy().append(Component.literal(suffix).withColor(ModStyle.COLOR_SUBTITLE));
+    private static Component levelUpLine(String value, String suffix) {
+        return line("Level up in ", value).copy().append(Component.literal(suffix).withColor(ModStyle.COLOR_SUBTITLE));
     }
 
     private static Component line(String label, String value) {

@@ -14,7 +14,6 @@ public class ChatFilter {
 
     private static final Pattern USER_SENT_MESSAGE_PATTERN = Pattern.compile("^\\[\\d{1,4}] (?:[^\\w\\s\\[]+ )?(?:\\[[^]]+] )*\\w{3,16}(?: \\[[^]]+])?: .+$");
 
-    // Ignores which filters are enabled and where they apply
     public static boolean matchesAnyFilter(String message) {
         for (ChatFilterDefinitions.FilterEntry filter : ALL_FILTERS) {
             if (filter.pattern.matcher(message).matches()) return true;

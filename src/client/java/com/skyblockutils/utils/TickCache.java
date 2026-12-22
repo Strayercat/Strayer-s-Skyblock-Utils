@@ -6,8 +6,6 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 
-// Keeps values until the next client tick, or for a number of ticks, for things that are read every frame but rarely change.
-// Only for static fields, and only on the main thread.
 public final class TickCache<K, V> {
     private static final List<TickCache<?, ?>> ALL = new CopyOnWriteArrayList<>();
 

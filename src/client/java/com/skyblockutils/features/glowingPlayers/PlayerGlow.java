@@ -11,7 +11,6 @@ public final class PlayerGlow {
     private PlayerGlow() {
     }
 
-    // From the glowing players list or the party glow, null when neither applies. Use PlayerMarks to read it
     public static @Nullable Integer chosenColor(Player player) {
         if (ModConfig.INSTANCE.partyGlow && PartyInfo.isMember(player.getGameProfile().name())) return PARTY_COLOR;
         for (GlowingPlayers.GlowingPlayer glowing : ModConfig.INSTANCE.getGlowingPlayers()) {

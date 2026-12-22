@@ -71,7 +71,6 @@ public class ChatFilterDefinitions {
         ROOT_CATEGORIES.add(buildEvents());
     }
 
-    // Each root category is a tab in the Chat Filters config, each subcategory a dropdown
     private static FilterCategory buildGeneral() {
         FilterCategory root = new FilterCategory("General", "General game messages");
 
@@ -293,7 +292,6 @@ public class ChatFilterDefinitions {
         root.addSubCategory(theEnd);
 
         FilterCategory bossResults = new FilterCategory("Boss Results", "Damage and rewards shown after a boss fight");
-        // Matching the '[boss] DOWN!' line hides everything up to the closing separator. The other lines are listed so the message logger knows them
         bossResults.addEntry(new FilterEntry("bossResults", "Boss Down", "Filter the whole '[boss] DOWN!' message: final blow, damage ranking and rewards (dragons, End Stone Protector, Arachne)", "^(?:(?:\\w+ DRAGON|END STONE PROTECTOR|ARACHNE) DOWN!|(?:\\[[^]]+] )?\\w{3,16} dealt the final blow\\.|\\d(?:st|nd|rd) Damager - .+ - [\\d,.]+|Your Damage: [\\d,.]+ .*\\(Position #\\d+\\)|Zealots Contributed: [\\d,]+/[\\d,]+|Runecrafting: \\+[\\d,.]+ XP|\\+[\\d,]+ Dragon Essence)$"));
         root.addSubCategory(bossResults);
 
@@ -648,7 +646,6 @@ public class ChatFilterDefinitions {
         return root;
     }
 
-    // API
     public static List<FilterCategory> getRootCategories() {
         return ROOT_CATEGORIES;
     }

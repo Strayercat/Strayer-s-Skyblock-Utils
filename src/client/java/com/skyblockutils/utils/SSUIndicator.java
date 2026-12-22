@@ -95,7 +95,6 @@ public class SSUIndicator {
         if (ready) flush(now);
     }
 
-    // extractName for code that runs every frame
     public static String tabName(PlayerInfo info) {
         return TAB_NAMES.get(info);
     }
@@ -269,7 +268,6 @@ public class SSUIndicator {
 
         tab = current;
 
-        // Your own name isn't in the tab list while nicked
         String self = DevMode.ownKey();
         if (needsQuery(self, now)) queued.add(self);
     }

@@ -36,7 +36,6 @@ public class ChatCommands {
 
         if (messageChannel.equals("all")) return;
 
-        // Silly messages
         if (!ModConfig.INSTANCE.chatCommands) return;
         List<String> allowedCommands = List.of("gay", "lesbian", "trans", "femboy", "racist", "sus", "furry");
         String command = messageContent.replaceFirst("!", "").split(" ")[0].trim().toLowerCase();

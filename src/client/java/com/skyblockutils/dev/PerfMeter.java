@@ -11,11 +11,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-// Measures how much CPU time SSU's features take. It can't see GPU time, such as the outlines of glowing players.
 public final class PerfMeter {
     private static final long WINDOW_NS = 1_000_000_000L;
 
-    // Averages over the last second, in microseconds
     public record Result(String name, double average) {
     }
 
@@ -94,7 +92,6 @@ public final class PerfMeter {
         }
     }
 
-    // For code that runs many times per frame, where a Runnable would cost too much. 0 means not measuring.
     public static long start() {
         return measuring ? System.nanoTime() : 0;
     }

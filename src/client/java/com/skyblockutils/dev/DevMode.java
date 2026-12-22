@@ -12,7 +12,6 @@ public final class DevMode {
     private DevMode() {
     }
 
-    // Stays as last reported by the SSU server, so losing the connection doesn't lock it again
     public static boolean isUnlocked() {
         return unlocked;
     }
@@ -33,7 +32,6 @@ public final class DevMode {
         try {
             ClientCommands.refreshCommandCompletions();
         } catch (IllegalStateException ignored) {
-            // Not in a world yet, the commands get checked again when joining one
         }
     }
 }

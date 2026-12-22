@@ -12,7 +12,6 @@ public final class TooltipHints {
     private TooltipHints() {
     }
 
-    // "[SSU] Press <key> to <action>"
     public static Component press(KeyMapping key, ControllerSupport.Glyph glyph, String action) {
         return line().append(gray("Press ")).append(ControllerSupport.keyHint(key, glyph)).append(gray(" to " + action));
     }

@@ -115,7 +115,6 @@ public final class SkyblockItems {
         };
         for (String[] entry : renames) RENAMES.put(entry[0], entry[1]);
 
-        String[] colored = new String[16];
         for (String type : new String[]{"WOOL", "STAINED_GLASS", "STAINED_GLASS_PANE", "STAINED_CLAY", "CARPET", "BANNER"}) {
             String suffix = switch (type) {
                 case "WOOL" -> "_wool";
@@ -125,7 +124,7 @@ public final class SkyblockItems {
                 case "CARPET" -> "_carpet";
                 default -> "_banner";
             };
-            String[] variants = colored.clone();
+            String[] variants = new String[16];
             for (int i = 0; i < 16; i++) variants[i] = COLORS[type.equals("BANNER") ? 15 - i : i] + suffix;
             VARIANTS.put(type, variants);
         }
@@ -194,20 +193,6 @@ public final class SkyblockItems {
         if (state != State.IDLE) return;
         state = State.LOADING;
         CompletableFuture.runAsync(SkyblockItems::load);
-    }
-
-    public static void refresh() {
-        if (state == State.LOADING) return;
-        state = State.LOADING;
-        CompletableFuture.runAsync(() -> {
-            try {
-                List<SbItem> fetched = fetch();
-                writeCache(new Cache(System.currentTimeMillis(), fetched));
-                finish(fetched);
-            } catch (Exception e) {
-                state = items.isEmpty() ? State.FAILED : State.READY;
-            }
-        });
     }
 
     public static ItemStack stack(SbItem item) {
@@ -338,8 +323,7 @@ public final class SkyblockItems {
             case "MYTHIC" -> ChatFormatting.LIGHT_PURPLE;
             case "DIVINE" -> ChatFormatting.AQUA;
             case "SPECIAL", "VERY_SPECIAL" -> ChatFormatting.RED;
-            case "ULTIMATE" -> ChatFormatting.DARK_RED;
-            case "ADMIN" -> ChatFormatting.DARK_RED;
+            case "ULTIMATE", "ADMIN" -> ChatFormatting.DARK_RED;
             default -> ChatFormatting.WHITE;
         };
     }

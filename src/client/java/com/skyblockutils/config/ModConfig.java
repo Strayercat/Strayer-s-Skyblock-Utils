@@ -29,7 +29,6 @@ public class ModConfig {
     private static final String CHAT_FILTERS_KEY = "chatFilters";
     public static ModConfig INSTANCE = new ModConfig();
 
-    // General
     public ModStyle.ColorStyle colorStyle = ModStyle.ColorStyle.ORIGINAL;
     public ModStyle.NotificationStyle notificationStyle = ModStyle.NotificationStyle.ROUNDED;
     public float notificationScale = 1f;
@@ -58,18 +57,15 @@ public class ModConfig {
     public boolean carryTrackerHud = true;
     public boolean cancelSwings = false;
 
-    // Dungeons
     public boolean downtimeTracker = true;
     public boolean dungeonPartyCommands = true;
     public boolean autoRejoinReminders = false;
     public float autoRejoinTimer = 2.0F;
     public boolean f7VoidLava = true;
 
-    // Textures
     public boolean obviousGemstones = true;
     public boolean customBreakingAnimation = true;
 
-    // HUD
     public boolean hudEnabled = true;
     public boolean inventoryButtons = true;
     public boolean warpBar = true;
@@ -97,19 +93,16 @@ public class ModConfig {
     public Map<String, Boolean> hudGlobalOptions = new HashMap<>();
     public Map<String, SlayerTracker.SlayerXp> slayerXp = new HashMap<>();
 
-    // Mining
     public boolean displayGlaciteWaypoints = true;
     public GlaciteWaypoints glaciteWaypoints = GlaciteWaypoints.BOTH;
     public boolean glaciteWaypointsCommissionOnly = false;
     public boolean powderChestNotification = true;
     public int powderChestNotificationTime = 60;
 
-    //Foraging
     public boolean treeGiftNotification = true;
     public int treeGiftNotificationTime = 60;
     public boolean phantomTitle = true;
 
-    // Chat filters & glowing players
     public boolean separateMessage = false;
     public boolean ssuStyleChat = false;
     public boolean ssuStyleChatInput = true;
@@ -120,12 +113,10 @@ public class ModConfig {
     private final transient Map<String, Boolean> chatFilters = new HashMap<>();
     private List<GlowingPlayer> glowingPlayers = new ArrayList<>();
 
-    // Events
     public boolean spookyChestTitle = true;
     public boolean spookyLootNotification = true;
     public boolean spookyTrickJumpscare = false;
 
-    // Voice Chat
     public boolean voiceChatEnabled = false;
     public boolean voiceInParty = true;
     public boolean voiceInCoop = true;
@@ -144,18 +135,15 @@ public class ModConfig {
     public boolean voiceMuted = false;
     public boolean voiceDeafened = false;
 
-    // Dev
     public boolean devLogHud = false;
     public boolean devLogMessages = false;
     public boolean devPerfMeter = false;
 
-    // Daily reminders
     public boolean dailyReminders = true;
     public Date lastReset = new Date(0);
     public List<DailyReminders.ReminderType> disabledTypes = new ArrayList<>();
     public List<DailyReminders.ReminderType> completedTypes = new ArrayList<>();
 
-    // Enums
     public enum GlaciteWaypoints {
         @SerializedName("UMBER") UMBER("Umber"),
         @SerializedName("TUNGSTEN") TUNGSTEN("Tungsten"),
@@ -190,14 +178,12 @@ public class ModConfig {
         }
     }
 
-    // Constructor
     private ModConfig() {
         for (ChatFilterDefinitions.FilterEntry entry : ChatFilterDefinitions.getAllEntries()) {
             chatFilters.put(entry.configKey, entry.defaultValue);
         }
     }
 
-    // Glowing players API
     public List<GlowingPlayer> getGlowingPlayers() {
         return glowingPlayers;
     }
@@ -211,7 +197,6 @@ public class ModConfig {
         glowingPlayers.removeIf(p -> p.username.equalsIgnoreCase(username));
     }
 
-    // Chat filter API
     public boolean getChatFilter(String key) {
         return chatFilters.getOrDefault(key, false);
     }

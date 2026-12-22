@@ -44,7 +44,6 @@ public class F7VoidLava {
 
     private static final Set<String> WITHER_BOSSES = Set.of("Maxor", "Storm", "Goldor", "Necron");
 
-    // Updated once per tick, read for every lava block on the chunk building threads
     private static volatile boolean active = false;
 
     private static TextureAtlasSprite voidStillSprite;

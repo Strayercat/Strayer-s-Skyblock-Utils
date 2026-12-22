@@ -209,7 +209,6 @@ public class CarryTracker {
                 else if (carry.goneSince == 0) carry.goneSince = now;
             }
 
-            // Once found, the boss is followed directly. All entities are only searched while looking for it or right after losing it
             Entity boss = null;
             if (isBossTag(client.level, carry)) boss = carry.bossTag;
             else if (searchNow || carry.bossSeen) boss = findBossTag(client.level, carry.bossPattern, carry.bossSeen ? carry.lastBossPos : null);

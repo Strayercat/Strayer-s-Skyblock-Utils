@@ -232,7 +232,6 @@ public class StrayersSkyblockUtilsClient implements ClientModInitializer {
         PerfMeter.frame(element.name, () -> HudManager.render(element, context));
     }
 
-    // A chat message with its color codes stripped once, and filters that run at most once
     private static final class Incoming {
         private final Component message;
         private final String clean;
