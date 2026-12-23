@@ -141,6 +141,8 @@ public final class ConfigScreen {
                         () -> config().autoHoppityEggs, v -> config().autoHoppityEggs = v))
                 .option(toggle("Cancel Arm Swing", "Removes the first person arm swing animation", false,
                         () -> config().cancelSwings, v -> config().cancelSwings = v))
+                .option(toggle("Keep Screens Open", "Stops the server from closing your inventory, chat and SSU screens, for example when a loot chest opens", true,
+                        () -> config().keepScreensOpen, v -> config().keepScreensOpen = v))
                 .option(toggle("Controller Detection Notice", "Suggests installing Controlify with a notification the first time you use a controller without it", true,
                         () -> config().controllerDetectNotice, v -> config().controllerDetectNotice = v))
                 .option(toggle("Ragebait Button", "No matter how much you toggle it, whenever you come back it'll always be true", true,

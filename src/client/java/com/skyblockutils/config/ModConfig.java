@@ -38,6 +38,7 @@ public class ModConfig {
     public boolean coflTooltipHint = true;
     public boolean tooltipScrolling = true;
     public boolean controllerDetectNotice = true;
+    public boolean keepScreensOpen = true;
     public int tooltipScale = 100;
     public boolean chatFiltersEnabled = true;
     public boolean partyInviteNotifications = true;

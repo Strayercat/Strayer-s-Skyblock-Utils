@@ -8,27 +8,36 @@ import net.minecraft.network.chat.Component;
 import java.util.List;
 
 public final class PopupMenu {
-    public record Item(Component label, Runnable action, boolean enabled) {
+    public record Item(Component label, Runnable action, boolean enabled, String icon) {
         public static Item of(String label, Runnable action) {
-            return new Item(ButtonText.parse(label), action, true);
+            return new Item(ButtonText.parse(label), action, true, null);
+        }
+
+        public static Item withIcon(String icon, String label, Runnable action) {
+            return new Item(ButtonText.parse(label), action, true, icon);
         }
 
         public static Item of(String label, Runnable action, boolean enabled) {
-            return new Item(ButtonText.parse(label), action, enabled);
+            return new Item(ButtonText.parse(label), action, enabled, null);
         }
 
         public static Item separator() {
-            return new Item(null, null, false);
+            return new Item(null, null, false, null);
         }
 
         boolean isSeparator() {
             return label == null;
+        }
+
+        int iconSpace() {
+            return icon == null ? 0 : ICON_SIZE + 3;
         }
     }
 
     public static final int ROW = 12;
     private static final int SEPARATOR = 5;
     private static final int PAD = 4;
+    private static final int ICON_SIZE = 10;
 
     private final List<Item> items;
     private final Component title;
@@ -56,7 +65,7 @@ public final class PopupMenu {
             if (item.isSeparator()) {
                 content += SEPARATOR;
             } else {
-                width = Math.max(width, font.width(item.label()));
+                width = Math.max(width, font.width(item.label()) + item.iconSpace());
                 content += ROW;
             }
         }
@@ -109,7 +118,8 @@ public final class PopupMenu {
                 continue;
             }
             if (item == hovered && item.enabled()) graphics.fill(x + 1, cursor, x + width - 1, cursor + ROW, 0x40FFFFFF);
-            graphics.text(font, item.label(), x + PAD, cursor + 2, item.enabled() ? 0xFFFFFFFF : 0xFF666666, item.enabled());
+            if (item.icon() != null) ButtonIcons.draw(graphics, font, ButtonIcons.icon(item.icon()), x + PAD, cursor + 1, ICON_SIZE);
+            graphics.text(font, item.label(), x + PAD + item.iconSpace(), cursor + 2, item.enabled() ? 0xFFFFFFFF : 0xFF666666, item.enabled());
             cursor += ROW;
         }
         graphics.disableScissor();

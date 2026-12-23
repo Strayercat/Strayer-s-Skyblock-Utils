@@ -158,7 +158,7 @@ public class ChatFilterDefinitions {
         root.addSubCategory(watchdog);
 
         FilterCategory abiphone = new FilterCategory("Abiphone", "Abiphone messages");
-        abiphone.addEntry(new FilterEntry("abiphoneCall", "Incoming Call", "Filter '✆ RING... [PICK UP]' messages and the caller's name. You won't be able to pick up from chat", "^✆ (?:(?:RING\\.{3}\\s*)+\\[PICK UP]|.+ ✆)$"));
+        abiphone.addEntry(new FilterEntry("abiphoneCall", "Incoming Call", "Filter '✆ RING...' messages and the caller's name. You won't be able to pick up from chat", "^✆ (?:(?:RING\\.{3}\\s*)+(?:\\[PICK UP])?|.+ ✆)$"));
         root.addSubCategory(abiphone);
 
         FilterCategory miscellaneous = new FilterCategory("Miscellaneous", "Other general messages");
@@ -179,6 +179,7 @@ public class ChatFilterDefinitions {
         bank.addEntry(new FilterEntry("withdrawingCoins", "Withdrawing Coins", "Filter 'Withdrawing coins...' messages", "^Withdrawing coins\\.{3}$"));
         bank.addEntry(new FilterEntry("depositedCoins", "Deposited Coins", "Filter 'Deposited X coins! There's now Y coins in the account!' messages", "^Deposited .+ coins! There's now .+ coins in the account!$"));
         bank.addEntry(new FilterEntry("withdrewCoins", "Withdrew Coins", "Filter 'Withdrew X coins! There's now Y coins left in the account!' messages", "^Withdrew .+ coins! There's now .+ coins left in the account!$"));
+        bank.addEntry(new FilterEntry("bankInterest", "Interest", "Filter bank interest messages", "^(?:You have just received|Since you've been away you earned) [\\d,.]+ coins as interest in your (?:co-op|personal) bank account!$"));
         root.addSubCategory(bank);
 
         FilterCategory auctionHouse = new FilterCategory("Auction House", "Auction House related messages");
@@ -488,6 +489,10 @@ public class ChatFilterDefinitions {
         catchRarity.addEntry(new FilterEntry("fishingOutstandingCatch", "Outstanding Catch", "Filter 'OUTSTANDING CATCH!' messages", "^. OUTSTANDING CATCH! .*$"));
         root.addSubCategory(catchRarity);
 
+        FilterCategory chumBucket = new FilterCategory("Chum Bucket", "Chum Bucket messages");
+        chumBucket.addEntry(new FilterEntry("chumBucket", "Chum Bucket", "Filter the messages shown when clicking a Chum Bucket", "^(?:Deposit Chums in this bucket!|Get your own bucket in the .*Glowing Mushroom Cave, in The Farming Islands\\.)$"));
+        root.addSubCategory(chumBucket);
+
         FilterCategory seaCreatures = new FilterCategory("Sea Creatures", "Normal sea creature messages");
         seaCreatures.addEntry(new FilterEntry("fishingSeaArcher", "Sea Archer", "Filter 'You reeled in a Sea Archer' messages", "^You reeled in a Sea Archer\\.$"));
         seaCreatures.addEntry(new FilterEntry("fishingSquid", "Squid", "Filter 'A Squid appeared' messages", "^A Squid appeared\\.$"));
@@ -531,6 +536,8 @@ public class ChatFilterDefinitions {
         winter.addEntry(new FilterEntry("fishingNutcracker", "Nutcracker", "Filter Nutcracker messages", "^You found a forgotten Nutcracker laying beneath the ice\\.$"));
         winter.addEntry(new FilterEntry("fishingUnknownCreature", "Unknown Creature", "Filter Unknown Creature messages", "^What is this creature!\\?$"));
         winter.addEntry(new FilterEntry("fishingReindrake", "Reindrake", "Filter Reindrake messages", "^A Reindrake forms from the depths$"));
+        winter.addEntry(new FilterEntry("fishingReindrakeSummoned", "Reindrake Summoned", "Filter 'WOAH! [player] summoned a Reindrake from the depths!' messages", "^WOAH! (?:\\[[^]]+] )?\\w+ summoned (?:a Reindrake|\\w+ Reindrakes) from the depths!$"));
+        winter.addEntry(new FilterEntry("fishingReindrakeSlain", "Reindrake Slain", "Filter 'DEFEATED! A Reindrake was slain' messages", "^DEFEATED! A Reindrake was slain and dropped all its loot!$"));
         root.addSubCategory(winter);
 
         FilterCategory fishingFestivalSharks = new FilterCategory("Fishing Festival Sharks", "Fishing Festival shark messages");
@@ -583,7 +590,7 @@ public class ChatFilterDefinitions {
         FilterCategory root = new FilterCategory("Mining", "Mining related messages");
 
         FilterCategory general = new FilterCategory("General", "General mining messages");
-        general.addEntry(new FilterEntry("breakingPowerWarning", "Breaking Power Warning", "Filter 'You need a tool with a Breaking Power of [x] to mine [block]!' messages", "^You need a tool with a Breaking Power of \\d+ to mine .*! Speak to Fragilis by the entrance to the Crystal Hollows to learn more!$"));
+        general.addEntry(new FilterEntry("breakingPowerWarning", "Breaking Power Warning", "Filter 'You need a tool with a Breaking Power of [x] to mine [block]!' messages", "^You need a tool with a .*Breaking Power of \\d+ to mine .*! Speak to Fragilis by the entrance to the Crystal Hollows to learn more!$"));
         general.addEntry(new FilterEntry("drillFuel", "Drill Fuel", "Filter 'Your [drill] has X% fuel remaining!' messages", "^Your .+ has \\d+% fuel remaining!$"));
         general.addEntry(new FilterEntry("magicalForce", "Protected Area", "Filter 'A magical force surrounding this area prevents you from breaking blocks!' messages", "^A magical force surrounding this area prevents you from breaking blocks!$"));
         root.addSubCategory(general);
@@ -611,7 +618,8 @@ public class ChatFilterDefinitions {
         crystalHollows.addEntry(new FilterEntry("balDmg", "Bal Damage", "Filter bal damage progression messages", "^(Half way there! The boss is starting to become weaker!)|(Nearly there! The boss is shaking, it can't last much longer)|(The boss looks weak and tired and retreats into the lava...)$"));
         crystalHollows.addEntry(new FilterEntry("crystalNotEarned", "Crystal Not Earned", "Filter 'You haven't earned this Crystal! Come back when you have >:-)' messages", "^You haven't earned this Crystal! Come back when you have >:-\\)$"));
         crystalHollows.addEntry(new FilterEntry("crystalAlreadyObtained", "Crystal Already Obtained", "Filter 'You have already obtained this Crystal!' messages", "^You have already obtained this Crystal!$"));
-        crystalHollows.addEntry(new FilterEntry("betterTogether", "Better Together", "Filter Better Together event messages", "^(?:⚑ The Better Together event starts in \\d+ seconds!|This is a passive event! It's happening everywhere in the Crystal Hollows!|You can hear cooperative chattering coming from town\\.{3}|The Better Together festival is active for \\d+ minutes!)$"));
+        crystalHollows.addEntry(new FilterEntry("betterTogether", "Better Together", "Filter Better Together event messages", "^(?:⚑ The Better Together event starts in \\d+ seconds!(?:\\n\\s*This is a passive event! It's happening everywhere in the Crystal Hollows!)?|This is a passive event! It's happening everywhere in the Crystal Hollows!|You can hear cooperative chattering coming from town\\.{3}|The Better Together festival is active for \\d+ minutes!|BETTER TOGETHER (?:STARTED|ENDED)!|The Better Together festival is underway! While this event is|active, gain \\+.+ Mining Speed and \\+.+ Mining Fortune|for each player in the same zone as you! \\(Max \\d+ players\\))$"));
+        crystalHollows.addEntry(new FilterEntry("doublePowder", "2x Powder", "Filter 2x Powder event messages", "^(?:2X POWDER (?:STARTED|ENDED)!|Passive Active Event|Powder amount is back to normal, but there will be another|event soon!)$"));
         root.addSubCategory(crystalHollows);
 
         return root;
@@ -647,6 +655,14 @@ public class ChatFilterDefinitions {
         FilterCategory fishingFestival = new FilterCategory("Fishing Festival", "Fishing Festival messages");
         fishingFestival.addEntry(new FilterEntry("fishingFestival", "Fishing Festival", "Filter 'FISHING FESTIVAL The festival is now underway!' messages", "^FISHING FESTIVAL The festival is now underway! .+$"));
         root.addSubCategory(fishingFestival);
+
+        FilterCategory harvestFeast = new FilterCategory("Harvest Feast", "Harvest Feast messages");
+        harvestFeast.addEntry(new FilterEntry("harvestFeast", "Harvest Feast", "Filter 'HARVEST FEAST! The event has started!' messages", "^HARVEST FEAST! The event has started! .+$"));
+        root.addSubCategory(harvestFeast);
+
+        FilterCategory seasonOfJerry = new FilterCategory("Season of Jerry", "Season of Jerry messages");
+        seasonOfJerry.addEntry(new FilterEntry("jerryGiftFound", "Gift Found", "Filter 'GIFT! You found a White Gift!' messages", "^GIFT! You found an? .+ Gift! \\(\\d+/\\d+\\)$"));
+        root.addSubCategory(seasonOfJerry);
 
         FilterCategory fireSale = new FilterCategory("Fire Sale", "Fire Sale messages");
         fireSale.addEntry(new FilterEntry("fireSale", "Fire Sale", "Filter the 'FIRE SALE' announcement", "(?s)^A FIRE SALE A\\n.+$"));

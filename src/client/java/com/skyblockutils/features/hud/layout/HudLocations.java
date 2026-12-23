@@ -1,5 +1,7 @@
 package com.skyblockutils.features.hud.layout;
 
+import com.skyblockutils.features.warp.Warps;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -35,6 +37,31 @@ public final class HudLocations {
         NAMES.put("dark_auction", "Dark Auction");
     }
 
+    private static final String DEFAULT_ICON = "item:compass";
+    private static final Map<String, String> WARPS = Map.ofEntries(
+            Map.entry("hub", "hub"),
+            Map.entry("dynamic", "is"),
+            Map.entry("garden", "garden"),
+            Map.entry("farming_1", "barn"),
+            Map.entry("foraging_1", "park"),
+            Map.entry("foraging_2", "moonglade"),
+            Map.entry("combat_1", "spider"),
+            Map.entry("combat_3", "end"),
+            Map.entry("crimson_isle", "isle"),
+            Map.entry("kuudra", "isle"),
+            Map.entry("mining_1", "golem"),
+            Map.entry("mining_2", "deep"),
+            Map.entry("mining_3", "dwarves"),
+            Map.entry("crystal_hollows", "ch"),
+            Map.entry("mineshaft", "tunnel"),
+            Map.entry("fishing_1", "bayou"),
+            Map.entry("winter", "jerry"),
+            Map.entry("dungeon_hub", "dhub"),
+            Map.entry("dungeon", "dhub"),
+            Map.entry("rift", "rift"),
+            Map.entry("dark_auction", "da")
+    );
+
     private HudLocations() {
     }
 
@@ -42,6 +69,12 @@ public final class HudLocations {
         if (key == null || key.isEmpty()) return "All Locations";
         String name = NAMES.get(key);
         return name != null ? name : prettify(key);
+    }
+
+    public static String icon(String key) {
+        if (key == null || key.isEmpty()) return DEFAULT_ICON;
+        String warp = WARPS.get(key);
+        return warp == null ? "" : Warps.byId(warp).icon();
     }
 
     public static List<String> options(String current) {

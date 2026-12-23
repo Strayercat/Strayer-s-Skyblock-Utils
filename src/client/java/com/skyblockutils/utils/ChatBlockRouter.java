@@ -142,6 +142,14 @@ public final class ChatBlockRouter {
         return true;
     }
 
+    public static boolean captures(String text) {
+        return switch (state) {
+            case IDLE -> false;
+            case HELD -> find(text) != null;
+            case READING, HIDING -> true;
+        };
+    }
+
     public static void tick() {
         if (state == State.IDLE) return;
         long elapsed = System.currentTimeMillis() - lastMessageAt;

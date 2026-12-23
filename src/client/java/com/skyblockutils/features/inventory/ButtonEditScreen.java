@@ -550,7 +550,7 @@ public class ButtonEditScreen extends Screen implements ControllerScreen {
             String suffix = key.isEmpty() ? "" : working.hasOwnSet(key) ? " &8(custom)" : " &8(default)";
             if (!key.isEmpty() && key.equals(HudManager.currentLocation())) suffix += " &7(current)";
             String name = locationName(key);
-            items.add(PopupMenu.Item.of(prefix + name + suffix, () -> selectLocation(key)));
+            items.add(PopupMenu.Item.withIcon(HudLocations.icon(key), prefix + name + suffix, () -> selectLocation(key)));
         }
         menu = PopupMenu.open(this.font, null, items, x, y, this.width, this.height);
         menu.scrollTo(selectedIndex);

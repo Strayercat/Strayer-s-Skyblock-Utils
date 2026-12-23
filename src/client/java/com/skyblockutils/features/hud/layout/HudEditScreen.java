@@ -5,6 +5,7 @@ import com.skyblockutils.compat.controller.ControllerScreen;
 import com.skyblockutils.compat.controller.ControllerSupport;
 import com.skyblockutils.compat.controller.ControllerSupport.Glyph;
 import com.skyblockutils.config.ModConfig;
+import com.skyblockutils.features.inventory.ButtonIcons;
 import com.skyblockutils.features.warp.WarpBar;
 import com.skyblockutils.features.warp.Warps;
 import com.skyblockutils.utils.ModStyle;
@@ -38,6 +39,8 @@ public class HudEditScreen extends Screen implements ControllerScreen {
     private static final int HOVER_COLOR = 0x40FFFFFF;
     private static final int DISABLED_COLOR = 0xFF666666;
     private static final int ROW = 12;
+    private static final int ICON_SIZE = 10;
+    private static final int ICON_SPACE = ICON_SIZE + 3;
     private static final int BUTTON_HEIGHT = 20;
     private static final int BOTTOM_MARGIN = 6;
     private static final int DROPDOWN_WIDTH = 170;
@@ -64,9 +67,13 @@ public class HudEditScreen extends Screen implements ControllerScreen {
     private record Slider(DoubleSupplier getter, DoubleConsumer setter, DoubleFunction<String> format) {
     }
 
-    private record MenuItem(String label, Runnable action, boolean enabled, Slider slider, List<MenuItem> submenu) {
+    private record MenuItem(String label, Runnable action, boolean enabled, Slider slider, List<MenuItem> submenu, String icon) {
         MenuItem(String label, Runnable action, boolean enabled) {
-            this(label, action, enabled, null, null);
+            this(label, action, enabled, null, null, null);
+        }
+
+        static MenuItem withIcon(String icon, String label, Runnable action, boolean enabled) {
+            return new MenuItem(label, action, enabled, null, null, icon);
         }
 
         static MenuItem separator() {
@@ -78,11 +85,11 @@ public class HudEditScreen extends Screen implements ControllerScreen {
         }
 
         static MenuItem slider(String label, DoubleSupplier getter, DoubleConsumer setter, DoubleFunction<String> format) {
-            return new MenuItem(label, null, true, new Slider(getter, setter, format), null);
+            return new MenuItem(label, null, true, new Slider(getter, setter, format), null, null);
         }
 
         static MenuItem submenu(List<MenuItem> children) {
-            return new MenuItem("Location", null, true, null, children);
+            return new MenuItem("Location", null, true, null, children, null);
         }
 
         boolean isSeparator() {
@@ -276,7 +283,8 @@ public class HudEditScreen extends Screen implements ControllerScreen {
             boolean selected = option.equals(HudManager.editLocation());
             boolean current = option.equals(HudManager.currentLocation()) && !option.isEmpty();
             String label = HudLocations.name(option) + (current ? " §7(current)" : "");
-            graphics.text(this.font, label, x + 4, y + 2, selected ? accent : 0xFFFFFFFF, true);
+            drawRowIcon(graphics, HudLocations.icon(option), x + 4, y);
+            graphics.text(this.font, label, x + 4 + ICON_SPACE, y + 2, selected ? accent : 0xFFFFFFFF, true);
         }
 
         if (maxScroll() > 0) {
@@ -285,6 +293,10 @@ public class HudEditScreen extends Screen implements ControllerScreen {
             int thumbY = top + (trackHeight - thumbHeight) * dropdownScroll / maxScroll();
             graphics.fill(x + DROPDOWN_WIDTH - 3, thumbY, x + DROPDOWN_WIDTH - 1, thumbY + thumbHeight, 0xA0FFFFFF);
         }
+    }
+
+    private void drawRowIcon(GuiGraphicsExtractor graphics, String icon, int x, int y) {
+        ButtonIcons.draw(graphics, this.font, ButtonIcons.icon(icon), x, y + 1, ICON_SIZE);
     }
 
     private void openMenu(String title, List<MenuItem> items, double mouseX, double mouseY) {
@@ -499,7 +511,7 @@ public class HudEditScreen extends Screen implements ControllerScreen {
         submenuItems = menuItems.get(ownerIndex).submenu();
         submenuScroll = 0;
         int width = 0;
-        for (MenuItem item : submenuItems) width = Math.max(width, this.font.width(item.label()));
+        for (MenuItem item : submenuItems) width = Math.max(width, this.font.width(item.label()) + (item.icon() == null ? 0 : ICON_SPACE));
         submenuWidth = width + 12 + SCROLLBAR_SPACE;
         submenuX = menuX + menuWidth;
         if (submenuX + submenuWidth > this.width - 2) submenuX = menuX - submenuWidth;
@@ -521,7 +533,12 @@ public class HudEditScreen extends Screen implements ControllerScreen {
         for (MenuItem item : submenuItems) {
             if (y + ROW > submenuY && y < submenuY + vis) {
                 if (item == hovered && item.enabled()) graphics.fill(x + 1, y, itemRight - 1, y + ROW, HOVER_COLOR);
-                graphics.text(this.font, item.label(), x + 6, y + 2, item.enabled() ? 0xFFFFFFFF : DISABLED_COLOR, true);
+                int labelX = x + 6;
+                if (item.icon() != null) {
+                    drawRowIcon(graphics, item.icon(), labelX, y);
+                    labelX += ICON_SPACE;
+                }
+                graphics.text(this.font, item.label(), labelX, y + 2, item.enabled() ? 0xFFFFFFFF : DISABLED_COLOR, true);
             }
             y += ROW;
         }
@@ -701,7 +718,7 @@ public class HudEditScreen extends Screen implements ControllerScreen {
             String id = warp.id();
             boolean current = id.equals(self);
             boolean taken = list.contains(id) && !current;
-            warps.add(new MenuItem((current ? "§a✔ §r" : "") + warp.name(), () -> {
+            warps.add(MenuItem.withIcon(warp.icon(), (current ? "§a✔ §r" : "") + warp.name(), () -> {
                 if (index < list.size() && (!list.contains(id) || id.equals(list.get(index)))) list.set(index, id);
             }, !taken));
         }

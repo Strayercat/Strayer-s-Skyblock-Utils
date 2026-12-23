@@ -4,6 +4,7 @@ import com.skyblockutils.StrayersSkyblockUtilsClient;
 import com.skyblockutils.config.ConfigPaths;
 import com.skyblockutils.features.chat.ChatFilter;
 import com.skyblockutils.features.chat.SeparatedChat;
+import com.skyblockutils.utils.ChatBlockRouter;
 import com.skyblockutils.utils.SideBarUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,6 +34,7 @@ public final class MessageLogger {
     public static void handleMessage(String clean, boolean overlay) {
         if (overlay || !StrayersSkyblockUtilsClient.isInSkyblock || !DevFeature.LOG_MESSAGES.isEnabled()) return;
         if (clean.isEmpty() || SeparatedChat.isUserMessage(clean) || ChatFilter.matchesAnyFilter(clean)) return;
+        if (ChatBlockRouter.captures(clean)) return;
         save(clean.replace("\n", "\\n"));
     }
 

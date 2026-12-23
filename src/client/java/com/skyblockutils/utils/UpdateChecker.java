@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit;
 import static com.skyblockutils.utils.Scheduler.scheduler;
 
 public class UpdateChecker {
-    private static final String CURRENT_VERSION = "5.1.0";
+    private static final String CURRENT_VERSION = "5.2.0";
     private static final URI UPDATE_URI = URI.create("https://raw.githubusercontent.com/Strayercat/Strayer-s-Skyblock-Utils/main/update.json");
     private static final String VERSION_URL = "https://modrinth.com/mod/strayers-skyblock-utils/version/";
     private static final int NOTIFICATION_TICKS = 100;

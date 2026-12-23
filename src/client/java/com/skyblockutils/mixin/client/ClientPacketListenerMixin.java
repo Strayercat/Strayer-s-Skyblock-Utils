@@ -1,5 +1,7 @@
 package com.skyblockutils.mixin.client;
 
+import com.skyblockutils.StrayersSkyblockUtilsClient;
+import com.skyblockutils.config.ModConfig;
 import com.skyblockutils.ModFunctions;
 import com.skyblockutils.features.PuffTracker;
 import com.skyblockutils.features.coop.CoopListParser;
@@ -90,7 +92,14 @@ public abstract class ClientPacketListenerMixin {
     @Inject(method = "handleContainerClose", at = @At("HEAD"), cancellable = true)
     private void ssu$keepScreenOnHiddenClose(ClientboundContainerClosePacket packet, CallbackInfo ci) {
         if (!Minecraft.getInstance().isSameThread()) return;
-        if (CoopListParser.isHiddenContainer(packet.getContainerId())) ci.cancel();
+        if (CoopListParser.isHiddenContainer(packet.getContainerId())) {
+            ci.cancel();
+            return;
+        }
+        if (!ModConfig.INSTANCE.keepScreensOpen || !StrayersSkyblockUtilsClient.isInSkyblock) return;
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.gui.screen() == null) return;
+        if (client.player.containerMenu == client.player.inventoryMenu) ci.cancel();
     }
 
     @Inject(method = "handleEntityEvent", at = @At("HEAD"))
