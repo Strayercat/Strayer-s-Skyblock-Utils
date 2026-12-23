@@ -13,6 +13,7 @@
     "ChatScreenMixin",
     "ClientPacketListenerMixin",
     "EditBoxMixin",
+    "FontTextBuilderMixin",
     "GameRendererMixin",
     "GuiGraphicsExtractorMixin",
     "GuiGraphicsTooltipMixin",
@@ -26,7 +27,8 @@
     "PictureInPictureRendererMixin",
     "RenderTypeFeatureRendererInvoker",
     "SkullBlockEntityAccessor",
-    "SlotMixin"
+    "SlotMixin",
+    "TextColorMixin"
   ],
   "injectors": {
     "defaultRequire": 0

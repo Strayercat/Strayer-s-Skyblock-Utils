@@ -6,6 +6,7 @@ import com.skyblockutils.compat.controller.ControllerSupport;
 import com.skyblockutils.compat.controller.ControllerSupport.Glyph;
 import com.skyblockutils.features.hud.layout.HudLocations;
 import com.skyblockutils.features.hud.layout.HudManager;
+import com.skyblockutils.utils.GradientColor;
 import com.skyblockutils.utils.ClipboardUtils;
 import com.skyblockutils.utils.OnScreenNotification;
 import net.minecraft.ChatFormatting;
@@ -763,7 +764,7 @@ public class ButtonEditScreen extends Screen implements ControllerScreen {
                     int start = ButtonText.ssuTokens().get(2).rgb();
                     int end = ButtonText.ssuTokens().get(3).rgb();
                     for (int i = 0; i < CELL_W; i++)
-                        graphics.fill(x + i, y, x + i + 1, y + CELL_H, 0xFF000000 | mix(start, end, i / (float) (CELL_W - 1)));
+                        graphics.fill(x + i, y, x + i + 1, y + CELL_H, 0xFF000000 | GradientColor.current(start, end, i / (float) (CELL_W - 1)));
                 } else {
                     graphics.fill(x, y, x + CELL_W, y + CELL_H, code.rgb() < 0 ? 0xFF3A3A3A : 0xFF000000 | code.rgb());
                 }
@@ -774,13 +775,6 @@ public class ButtonEditScreen extends Screen implements ControllerScreen {
             }
         }
         graphics.text(this.font, Component.literal("&#RRGGBB for any hex color"), chartX, chartY + 12 + CHART_ROWS * (CELL_H + CELL_GAP), 0xFF777777, false);
-    }
-
-    private static int mix(int a, int b, float t) {
-        int r = Math.round((a >> 16 & 0xFF) + ((b >> 16 & 0xFF) - (a >> 16 & 0xFF)) * t);
-        int g = Math.round((a >> 8 & 0xFF) + ((b >> 8 & 0xFF) - (a >> 8 & 0xFF)) * t);
-        int bl = Math.round((a & 0xFF) + ((b & 0xFF) - (a & 0xFF)) * t);
-        return r << 16 | g << 8 | bl;
     }
 
     private static int luminance(int rgb) {

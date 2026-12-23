@@ -1,5 +1,6 @@
 package com.skyblockutils.features.inventory;
 
+import com.skyblockutils.utils.GradientColor;
 import com.skyblockutils.utils.ModStyle;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -117,14 +118,7 @@ public final class ButtonText {
         int[] points = text.codePoints().toArray();
         for (int i = 0; i < points.length; i++) {
             float t = points.length == 1 ? 0 : (float) i / (points.length - 1);
-            out.append(Component.literal(Character.toString(points[i])).withStyle(style.withColor(TextColor.fromRgb(lerp(start, end, t)))));
+            out.append(Component.literal(Character.toString(points[i])).withStyle(style.withColor(GradientColor.at(start, end, t))));
         }
-    }
-
-    private static int lerp(int a, int b, float t) {
-        int r = Math.round((a >> 16 & 0xFF) + ((b >> 16 & 0xFF) - (a >> 16 & 0xFF)) * t);
-        int g = Math.round((a >> 8 & 0xFF) + ((b >> 8 & 0xFF) - (a >> 8 & 0xFF)) * t);
-        int bl = Math.round((a & 0xFF) + ((b & 0xFF) - (a & 0xFF)) * t);
-        return r << 16 | g << 8 | bl;
     }
 }

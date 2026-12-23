@@ -258,7 +258,7 @@ public class SsuHud {
                 if (anyGeneralInfo) addDivider(lines);
                 lines.add(HudLine.of("Daily Tasks: ", COLOR_TITLE));
                 for (DailyReminders.ReminderType type : DailyReminders.ReminderType.values()) {
-                    lines.add(HudLine.of(type + ": " + (ModConfig.INSTANCE.completedTypes.contains(type) ? "§aCompleted" : "§cIncomplete"), textColor()));
+                    lines.add(HudLine.of(type + ": " + DailyReminders.status(type), textColor()));
                 }
             }
         }

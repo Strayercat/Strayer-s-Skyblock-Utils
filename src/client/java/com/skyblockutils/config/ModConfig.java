@@ -40,6 +40,7 @@ public class ModConfig {
     public boolean controllerDetectNotice = true;
     public boolean keepScreensOpen = true;
     public int tooltipScale = 100;
+    public boolean animatedGradient = true;
     public boolean chatFiltersEnabled = true;
     public boolean partyInviteNotifications = true;
     public boolean boopPartyInvites = true;
@@ -143,6 +144,7 @@ public class ModConfig {
     public Date lastReset = new Date(0);
     public List<DailyReminders.ReminderType> disabledTypes = new ArrayList<>();
     public List<DailyReminders.ReminderType> completedTypes = new ArrayList<>();
+    public long experimentsReadyAt = 0;
 
     public enum GlaciteWaypoints {
         @SerializedName("UMBER") UMBER("Umber"),

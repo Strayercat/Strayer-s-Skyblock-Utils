@@ -184,6 +184,8 @@ public final class ConfigScreen {
         return ConfigCategory.createBuilder()
                 .name(Component.literal("Interface"))
                 .option(colorStyle)
+                .option(toggle("Animated Gradient", "Makes SSU's gradient text flow from left to right", true,
+                        () -> config().animatedGradient, v -> config().animatedGradient = v))
                 .option(toggle("Cat", "Cat or no cat?", false, () -> config().cat, v -> config().cat = v))
                 .group(OptionGroup.createBuilder()
                         .name(Component.literal("Notifications"))

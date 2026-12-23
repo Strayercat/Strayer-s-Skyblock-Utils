@@ -40,12 +40,8 @@ public class SSU {
 
         for (int i = 0; i < len; i++) {
             float t = (len == 1) ? 0f : (float) i / (len - 1);
-            int r = (int) (((colorFrom >> 16) & 0xFF) * (1 - t) + ((colorTo >> 16) & 0xFF) * t);
-            int g = (int) (((colorFrom >> 8) & 0xFF) * (1 - t) + ((colorTo >> 8) & 0xFF) * t);
-            int b = (int) ((colorFrom & 0xFF) * (1 - t) + (colorTo & 0xFF) * t);
-            int color = (r << 16) | (g << 8) | b;
             result.append(Component.literal(String.valueOf(message.charAt(i)))
-                    .setStyle(net.minecraft.network.chat.Style.EMPTY.withColor(color)));
+                    .setStyle(net.minecraft.network.chat.Style.EMPTY.withColor(GradientColor.at(colorFrom, colorTo, t))));
         }
 
         return result;
