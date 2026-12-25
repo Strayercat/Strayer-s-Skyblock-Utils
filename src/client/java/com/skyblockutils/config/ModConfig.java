@@ -144,7 +144,7 @@ public class ModConfig {
     public Date lastReset = new Date(0);
     public List<DailyReminders.ReminderType> disabledTypes = new ArrayList<>();
     public List<DailyReminders.ReminderType> completedTypes = new ArrayList<>();
-    public long experimentsReadyAt = 0;
+    public Map<DailyReminders.ReminderType, Long> dailyReadyAt = new HashMap<>();
 
     public enum GlaciteWaypoints {
         @SerializedName("UMBER") UMBER("Umber"),

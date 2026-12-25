@@ -45,7 +45,7 @@ public class DailyReminders {
     private static final String TABLE_READY = "Click to open!";
     private static final String TABLE_COOLDOWN = "On cooldown for ";
     private static final Pattern DURATION_PART = Pattern.compile("(\\d+)\\s*([dhms])[a-z]*", Pattern.CASE_INSENSITIVE);
-    private static final long TABLE_DELAY_MS = 60_000;
+    private static final long DISPLAY_DELAY_MS = 60_000;
     private static final double TABLE_RANGE = 32;
 
     private static boolean matriarchSeenAvailable = false;
@@ -121,28 +121,23 @@ public class DailyReminders {
         }
 
         if (client.level.getGameTime() % 20 != 0) return;
+        resetAfterMidnight();
         if ("Crimson Isle".equals(location)) tickMatriarch(client);
         if (HypixelLocation.isOnPrivateIsland() && SideBarUtils.location.equals("Your Island")) tickExperiments(client);
     }
 
     private static void tickMatriarch(Minecraft client) {
         String status = getMatriarchStatus(client);
-        if (status.isEmpty()) return;
-
-        List<ReminderType> completed = ModConfig.INSTANCE.completedTypes;
         if (status.contains("Available")) {
             matriarchSeenAvailable = true;
-            if (completed.remove(ReminderType.MATRIARCH)) ModConfig.save();
+            markReady(ReminderType.MATRIARCH);
             if (alreadyReminded.add(ReminderType.MATRIARCH) && ModConfig.INSTANCE.dailyReminders) {
                 sendReminder(client, ReminderType.MATRIARCH);
             }
             return;
         }
 
-        if (!completed.contains(ReminderType.MATRIARCH)) {
-            completed.add(ReminderType.MATRIARCH);
-            ModConfig.save();
-        }
+        if (!markCooldown(ReminderType.MATRIARCH, status.substring(status.indexOf(':') + 1))) return;
         if (matriarchSeenAvailable && ModConfig.INSTANCE.dailyReminders) OnScreenNotification.builder()
                 .title("Matriarch Completed!")
                 .subtitle("You've completed your daily Matriarch!")
@@ -153,22 +148,25 @@ public class DailyReminders {
     }
 
     private static void tickExperiments(Minecraft client) {
-        if (alreadyReminded.add(ReminderType.EXPERIMENTS) && experimentsReady() && ModConfig.INSTANCE.dailyReminders) {
+        if (alreadyReminded.add(ReminderType.EXPERIMENTS) && isReady(ReminderType.EXPERIMENTS) && ModConfig.INSTANCE.dailyReminders) {
             sendReminder(client, ReminderType.EXPERIMENTS);
         }
 
         String status = getExperimentsStatus(client);
-        long now = System.currentTimeMillis();
-        long readyAt = ModConfig.INSTANCE.experimentsReadyAt;
-        if (status.equals(TABLE_READY)) {
-            if (readyAt == 0 || readyAt > now) saveExperimentsReadyAt(now);
-            return;
-        }
+        if (status.equals(TABLE_READY)) markReady(ReminderType.EXPERIMENTS);
+        else if (status.startsWith(TABLE_COOLDOWN)) markCooldown(ReminderType.EXPERIMENTS, status.substring(TABLE_COOLDOWN.length()));
+    }
 
-        if (!status.startsWith(TABLE_COOLDOWN)) return;
+    private static void markReady(ReminderType type) {
+        long now = System.currentTimeMillis();
+        long readyAt = readyAt(type);
+        if (readyAt == 0 || readyAt > now) saveReadyAt(type, now);
+    }
+
+    private static boolean markCooldown(ReminderType type, String remaining) {
         long shown = 0;
         long unit = 0;
-        Matcher matcher = DURATION_PART.matcher(status.substring(TABLE_COOLDOWN.length()));
+        Matcher matcher = DURATION_PART.matcher(remaining);
         while (matcher.find()) {
             unit = switch (matcher.group(2).toLowerCase(Locale.ROOT)) {
                 case "d" -> TimeUnit.DAYS.toMillis(1);
@@ -178,20 +176,31 @@ public class DailyReminders {
             };
             shown += Long.parseLong(matcher.group(1)) * unit;
         }
-        if (unit == 0) return;
+        if (unit == 0) return false;
 
+        long now = System.currentTimeMillis();
         long latest = now + shown + unit;
-        long earliest = now + shown - Math.min(unit, TABLE_DELAY_MS);
-        if (readyAt < earliest || readyAt > latest) saveExperimentsReadyAt(latest);
+        long earliest = now + shown - Math.min(unit, DISPLAY_DELAY_MS);
+        long readyAt = readyAt(type);
+        if (readyAt < earliest || readyAt > latest) saveReadyAt(type, latest);
+        return true;
     }
 
-    private static void saveExperimentsReadyAt(long readyAt) {
-        ModConfig.INSTANCE.experimentsReadyAt = readyAt;
+    private static boolean resetsAtMidnight(ReminderType type) {
+        return type == ReminderType.ISLE || type == ReminderType.COMMISSIONS;
+    }
+
+    private static long readyAt(ReminderType type) {
+        return ModConfig.INSTANCE.dailyReadyAt.getOrDefault(type, 0L);
+    }
+
+    private static void saveReadyAt(ReminderType type, long readyAt) {
+        ModConfig.INSTANCE.dailyReadyAt.put(type, readyAt);
         ModConfig.save();
     }
 
-    private static boolean experimentsReady() {
-        long readyAt = ModConfig.INSTANCE.experimentsReadyAt;
+    private static boolean isReady(ReminderType type) {
+        long readyAt = readyAt(type);
         return readyAt != 0 && readyAt <= System.currentTimeMillis();
     }
 
@@ -218,12 +227,13 @@ public class DailyReminders {
     }
 
     public static String status(ReminderType type) {
-        if (type != ReminderType.EXPERIMENTS) {
+        if (resetsAtMidnight(type)) {
             return ModConfig.INSTANCE.completedTypes.contains(type) ? "§aCompleted" : "§cIncomplete";
         }
-        if (ModConfig.INSTANCE.experimentsReadyAt == 0) return "§7Unknown";
-        if (experimentsReady()) return "§cIncomplete";
-        long minutes = TimeUnit.MILLISECONDS.toMinutes(ModConfig.INSTANCE.experimentsReadyAt - System.currentTimeMillis()) + 1;
+        long readyAt = readyAt(type);
+        if (readyAt == 0) return "§7Unknown";
+        if (isReady(type)) return "§cIncomplete";
+        long minutes = TimeUnit.MILLISECONDS.toMinutes(readyAt - System.currentTimeMillis()) + 1;
         return "§aCompleted §7(" + (minutes >= 60 ? minutes / 60 + "h " : "") + minutes % 60 + "m)";
     }
 
@@ -285,7 +295,7 @@ public class DailyReminders {
     private static void sendReminder(Minecraft client, ReminderType type) {
         if (client.player == null) return;
 
-        if (ModConfig.INSTANCE.disabledTypes.contains(type) || ModConfig.INSTANCE.completedTypes.contains(type)) return;
+        if (ModConfig.INSTANCE.disabledTypes.contains(type) || ModConfig.INSTANCE.completedTypes.contains(type) && resetsAtMidnight(type)) return;
 
         String messageToSend = switch (type) {
             case ISLE -> "You haven't completed your isle dailies! ";
@@ -307,14 +317,13 @@ public class DailyReminders {
         alreadyReminded.clear();
         matriarchSeenAvailable = false;
 
-        ZonedDateTime nowEst = ZonedDateTime.now(EST_ZONE);
+        resetAfterMidnight();
+    }
+
+    private static void resetAfterMidnight() {
+        ZonedDateTime nowEst = ZonedDateTime.now(EST_ZONE).minusMinutes(1);
         ZonedDateTime lastResetEst = ModConfig.INSTANCE.lastReset.toInstant().atZone(EST_ZONE);
-
-        boolean pastMidnightEst = nowEst.toLocalDate().isAfter(lastResetEst.toLocalDate());
-
-        if (pastMidnightEst) {
-            dailyReset();
-        }
+        if (nowEst.toLocalDate().isAfter(lastResetEst.toLocalDate())) dailyReset();
     }
 
     public static void dailyReset() {
